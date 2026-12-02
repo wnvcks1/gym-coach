@@ -69,6 +69,50 @@ PATCHES = [
      """  if (d && d.breathing) { const k = speech.search(/(준비되면 )?시작을 눌러 주세요\\.$/); if (k >= 0) speech = speech.slice(0, k) + '호흡. ' + d.breathing + ' ' + speech.slice(k); }
   Voice.say(speech, { flush: !quiet });
   render();"""),
+    # 미리 녹음한 Ava 목소리(voice/, make_voice.py). 문장의 모든 조각이 있으면 녹음, 아니면 폰 기본 목소리
+    ("/* 삐 소리: 휴식 3·2·1 */",
+     """const Clips = {
+  map: null, cur: null, q: [],
+  load() {
+    fetch('voice/map.json').then((r) => r.json()).then((m) => {
+      this.map = m;
+      // 오프라인용 캐시 채우기: 하나씩 차례로 받아 첫 화면을 느리게 하지 않음
+      Object.values(m).reduce((p, f) => p.then(() => fetch('voice/' + f).catch(() => {})), Promise.resolve());
+    }).catch(() => {});
+  },
+  /** @param {string} text */
+  segs(text) { return text.split(/[.,!?]/).map((s) => s.trim()).filter(Boolean); },
+  /**
+   * @param {string} text
+   * @param {{flush?: boolean}} opt
+   * @returns {boolean} 녹음으로 처리했는지
+   */
+  play(text, opt) {
+    if (!this.map) return false;
+    const files = this.segs(text).map((s) => this.map[s]);
+    if (!files.length || files.some((f) => !f)) return false;
+    if (opt.flush) this.stop();
+    this.q.push(...files);
+    if (!this.cur) this.next();
+    return true;
+  },
+  next() {
+    const f = this.q.shift();
+    if (!f) { this.cur = null; return; }
+    const a = new Audio('voice/' + f);
+    a.playbackRate = Store.profile.rate || 1;
+    this.cur = a;
+    a.onended = a.onerror = () => this.next();
+    a.play().catch(() => this.next());
+  },
+  stop() { this.q = []; if (this.cur) { this.cur.onended = this.cur.onerror = null; this.cur.pause(); this.cur = null; } },
+};
+
+/* 삐 소리: 휴식 3·2·1 */"""),
+    ("  init() {\n    const pick = () => {", "  init() {\n    Clips.load();\n    const pick = () => {"),
+    ("  say(text, opt = {}) {\n    const rate = Store.profile.rate || 1;",
+     "  say(text, opt = {}) {\n    if (opt.flush) Clips.stop();\n    if (Clips.play(text, opt)) { if (opt.flush) try { this.synth?.cancel(); } catch (_) {} return; }\n    const rate = Store.profile.rate || 1;"),
+    ("  stop() { try { this.synth?.cancel(); }", "  stop() { Clips.stop(); try { this.synth?.cancel(); }"),
     ("</script>\n\n</body></html>",
      """if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

@@ -373,6 +373,7 @@ const Store = {
 const Voice = {
   synth: window.speechSynthesis || null, ko: null, tts: null, unlocked: false,
   init() {
+    Clips.load();
     const pick = () => {
       const vs = this.synth ? this.synth.getVoices() : [];
       this.ko = vs.find((v) => /ko[-_]KR/i.test(v.lang) && /google/i.test(v.name)) || vs.find((v) => /^ko/i.test(v.lang)) || null;
@@ -391,6 +392,8 @@ const Voice = {
    * @param {{flush?: boolean}} [opt]
    */
   say(text, opt = {}) {
+    if (opt.flush) Clips.stop();
+    if (Clips.play(text, opt)) { if (opt.flush) try { this.synth?.cancel(); } catch (_) {} return; }
     const rate = Store.profile.rate || 1;
     if (this.synth && (this.ko || !this.tts)) {
       if (opt.flush) this.synth.cancel();
@@ -401,7 +404,44 @@ const Voice = {
     }
     if (this.tts) this.tts.speak(text, { language: 'ko', rate }).catch(() => {});
   },
-  stop() { try { this.synth?.cancel(); } catch (_) {} try { this.tts?.stop().catch(() => {}); } catch (_) {} },
+  stop() { Clips.stop(); try { this.synth?.cancel(); } catch (_) {} try { this.tts?.stop().catch(() => {}); } catch (_) {} },
+};
+
+const Clips = {
+  map: null, cur: null, q: [],
+  load() {
+    fetch('voice/map.json').then((r) => r.json()).then((m) => {
+      this.map = m;
+      // 오프라인용 캐시 채우기: 하나씩 차례로 받아 첫 화면을 느리게 하지 않음
+      Object.values(m).reduce((p, f) => p.then(() => fetch('voice/' + f).catch(() => {})), Promise.resolve());
+    }).catch(() => {});
+  },
+  /** @param {string} text */
+  segs(text) { return text.split(/[.,!?]/).map((s) => s.trim()).filter(Boolean); },
+  /**
+   * @param {string} text
+   * @param {{flush?: boolean}} opt
+   * @returns {boolean} 녹음으로 처리했는지
+   */
+  play(text, opt) {
+    if (!this.map) return false;
+    const files = this.segs(text).map((s) => this.map[s]);
+    if (!files.length || files.some((f) => !f)) return false;
+    if (opt.flush) this.stop();
+    this.q.push(...files);
+    if (!this.cur) this.next();
+    return true;
+  },
+  next() {
+    const f = this.q.shift();
+    if (!f) { this.cur = null; return; }
+    const a = new Audio('voice/' + f);
+    a.playbackRate = Store.profile.rate || 1;
+    this.cur = a;
+    a.onended = a.onerror = () => this.next();
+    a.play().catch(() => this.next());
+  },
+  stop() { this.q = []; if (this.cur) { this.cur.onended = this.cur.onerror = null; this.cur.pause(); this.cur = null; } },
 };
 
 /* 삐 소리: 휴식 3·2·1 */
