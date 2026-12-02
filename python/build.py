@@ -91,7 +91,43 @@ def build(src: Path) -> str:
         if html.count(old) != 1:
             raise SystemExit(f"패치 위치를 정확히 1곳에서 못 찾음: {old[:60]!r}")
         html = html.replace(old, new)
-    return apply_breathing(html)
+    return apply_photos(apply_breathing(html))
+
+
+def apply_photos(html: str) -> str:
+    """내 사진이 없는 종목에 img/<id>.jpg(위키미디어 자유 라이선스)를 기본 사진으로 붙임.
+
+    Args:
+        html: 패치된 HTML
+
+    Returns:
+        기본 사진이 연결된 HTML
+    """
+    cred = json.loads((Path(__file__).parent / "img_credits.json").read_text(encoding="utf-8"))
+    img = {k: f"{v['a']} · {v['l']}" for k, v in cred.items()}
+    reps = [
+        ("function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }",
+         "const IMG = " + json.dumps(img, ensure_ascii=False) + ";\n"
+         "function machineOf(id) { const m = Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {};"
+         " return m.photo || !IMG[id] ? m : Object.assign({}, m, { photo: 'img:' + id }); }"),
+        ("  if (assetId && assetId.startsWith('local:')) {",
+         """  if (assetId && assetId.startsWith('img:')) {
+    const id = assetId.slice(4), img = document.createElement('img');
+    img.alt = ''; img.src = 'img/' + id + '.jpg'; img.onerror = () => { box.textContent = empty; };
+    box.appendChild(img);
+    if (!box.classList.contains('thumb')) {
+      const c = document.createElement('small');
+      c.textContent = '사진: ' + IMG[id] + ' · Wikimedia Commons';
+      c.style.cssText = 'position:absolute;left:8px;right:8px;bottom:4px;font-size:9px;color:#fff;opacity:.75;text-shadow:0 0 3px #000;text-align:right';
+      box.style.position = 'relative'; box.appendChild(c);
+    }
+  } else if (assetId && assetId.startsWith('local:')) {"""),
+    ]
+    for old, new in reps:
+        if html.count(old) != 1:
+            raise SystemExit(f"사진 패치 위치를 못 찾음: {old[:60]!r}")
+        html = html.replace(old, new)
+    return html
 
 
 def apply_breathing(html: str) -> str:
