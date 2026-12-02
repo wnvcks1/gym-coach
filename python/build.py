@@ -21,7 +21,8 @@ HEAD_ADD = """<link rel="manifest" href="manifest.webmanifest">
 
 # (찾을 문자열, 바꿀 문자열). 원본이 바뀌어 못 찾으면 바로 멈춤
 PATCHES = [
-    ("<title>Chan 헬스 코치</title>", "<title>Chan 헬스 코치</title>\n" + HEAD_ADD),
+    # 매니페스트 링크는 <head> 안에 있어야 안드로이드 크롬이 '설치'를 허용함 (Artifact 원본은 제목이 body 안)
+    ("</head><body>", HEAD_ADD + "</head><body>"),
     # 사진: claude 서버 대신 폰 저장소. 'local:<id>' 는 localStorage 의 data URL
     ("""  if (assetId && /^[0-9a-f]{32}$/.test(assetId)) {""",
      """  if (assetId && assetId.startsWith('local:')) {
