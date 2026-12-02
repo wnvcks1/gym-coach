@@ -5,6 +5,8 @@ claude.ai 전용 기능(db·assets)이 없어도 돌도록 사진 저장을 폰 
 
 사용: python build.py <artifact.html>
 """
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -46,6 +48,27 @@ PATCHES = [
     return;
   }
   try {"""),
+    # 카운트다운: 삐 소리 대신 "삼, 이, 일, 시작" 음성. 세트 이름 말할 1.5초를 앞에 둠
+    ("S.mode = 'ready'; S.t0 = Date.now(); S.dur = 3000;", "S.mode = 'ready'; S.t0 = Date.now(); S.dur = 4500;"),
+    ("S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 3000;", "S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 4500;"),
+    ("Voice.say(setLabel(st, S.set) + ' 시작', { flush: true });", "Voice.say(setLabel(st, S.set), { flush: true });"),
+    ("""    const sec = Math.floor(el / 1000);
+    if (sec !== S.lastTick) { S.lastTick = sec; if (sec > 0 && sec < 3) beep(660, 90); }
+    if (el >= S.dur) return enterWork();
+    $('bigNum').textContent = String(3 - Math.floor(el / 1000));""",
+     """    const rem = (S.dur - el) / 1000, left = Math.max(1, Math.ceil(Math.min(rem, 3)));
+    if (el >= S.dur) return enterWork();
+    if (rem <= 3 && left !== S.lastTick) { S.lastTick = left; Voice.say(['', '일', '이', '삼'][left], { flush: true }); }
+    $('bigNum').textContent = String(left);"""),
+    ("  beep(1046, 180);\n  render();", "  Voice.say('시작', { flush: true });\n  render();"),
+    # '시작'을 다 말한 뒤 '하나'가 나오게 0.7초 뒤부터 셈
+    ("S.mode = 'work'; S.t0 = Date.now(); S.lastTick = -1;", "S.mode = 'work'; S.t0 = Date.now() + 700; S.lastTick = -1;"),
+    ("    if (left <= 3 && left >= 1) beep(left === 1 ? 990 : 740, 120);\n", ""),
+    # 종목 안내 음성에 호흡 타이밍 추가
+    ("  Voice.say(speech, { flush: !quiet });\n  render();",
+     """  if (d && d.breathing) { const k = speech.search(/(준비되면 )?시작을 눌러 주세요\\.$/); if (k >= 0) speech = speech.slice(0, k) + '호흡. ' + d.breathing + ' ' + speech.slice(k); }
+  Voice.say(speech, { flush: !quiet });
+  render();"""),
     ("</script>\n\n</body></html>",
      """if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
@@ -68,7 +91,43 @@ def build(src: Path) -> str:
         if html.count(old) != 1:
             raise SystemExit(f"패치 위치를 정확히 1곳에서 못 찾음: {old[:60]!r}")
         html = html.replace(old, new)
-    return html
+    return apply_breathing(html)
+
+
+def apply_breathing(html: str) -> str:
+    """breathing.json 의 호흡 문구·반복 중 화면 문구(cueUp/cueDown)를 LIB 에 덮어씀.
+
+    Args:
+        html: 패치된 HTML
+
+    Returns:
+        LIB 가 갱신된 HTML
+    """
+    m = re.search(r"const LIB = (\{.*?\});\n", html, re.S)
+    if not m:
+        raise SystemExit("LIB 를 못 찾음")
+    lib = json.loads(m.group(1))
+    over = json.loads((Path(__file__).parent / "breathing.json").read_text(encoding="utf-8"))
+    for k, v in over["exercises"].items():
+        lib["exercises"][k].update(v)  # 키가 없으면 KeyError 로 바로 멈춤
+    for k, s in lib["stretches"].items():
+        s["breathing"] = over["stretches"]["_hold"] if s["mode"] == "hold" else over["stretches"][k]
+        s.setdefault("anim", STRETCH_ANIM.get(k))
+    html = html[: m.start(1)] + json.dumps(lib, ensure_ascii=False) + html[m.end(1):]
+    # 스트레칭 빈칸 채우기: 막대 인형 동작 13개를 ANIMS 끝에 추가
+    anchor = "};\nconst SEG = "
+    if html.count(anchor) != 1:
+        raise SystemExit("ANIMS 끝을 못 찾음")
+    extra = (Path(__file__).parent / "anims.js").read_text(encoding="utf-8")
+    return html.replace(anchor, extra + anchor)
+
+
+STRETCH_ANIM = {
+    "band_pull_apart": "bandPull", "scapular_wall_slide": "wallSlide", "thoracic_rotation": "openBook",
+    "pushup_plus": "pushupPlus", "bodyweight_squat": "squat", "glute_bridge": "bridge", "walking_lunge": "lunge",
+    "ankle_rocks": "ankleRock", "cross_body_shoulder": "crossBody", "overhead_triceps": "overheadTri",
+    "upper_trap_stretch": "neckSide", "figure_four_glute": "figureFour", "butterfly_adductor": "butterfly",
+}
 
 
 if __name__ == "__main__":
