@@ -1,54 +1,176 @@
 {
-  "exercises": {
-    "chest_press_machine": {"cueUp": "밀어낼 때 · 내쉬기", "cueDown": "가슴 쪽으로 돌아올 때 · 들이쉬기"},
-    "pec_deck_fly": {"cueUp": "팔 모을 때 · 내쉬기", "cueDown": "팔 벌어질 때 · 들이쉬기"},
-    "incline_chest_press_machine": {"cueUp": "위로 밀 때 · 내쉬기", "cueDown": "내려올 때 · 들이쉬기"},
-    "shoulder_press_machine": {"cueUp": "머리 위로 밀 때 · 내쉬기", "cueDown": "귀 높이로 내릴 때 · 들이쉬기"},
-    "lateral_raise_machine": {"cueUp": "팔 들 때 · 내쉬기", "cueDown": "팔 내릴 때 · 들이쉬기"},
-    "lat_pulldown": {"cueUp": "바 당길 때 · 내쉬기", "cueDown": "팔 펴며 올라갈 때 · 들이쉬기"},
-    "seated_cable_row": {"cueUp": "배 쪽으로 당길 때 · 내쉬기", "cueDown": "팔 펴며 돌아갈 때 · 들이쉬기"},
-    "seated_row_machine": {"cueUp": "당길 때 · 내쉬기", "cueDown": "앞으로 돌아갈 때 · 들이쉬기"},
-    "assisted_pullup_dip_machine": {"cueUp": "몸 올릴 때 · 내쉬기", "cueDown": "몸 내려갈 때 · 들이쉬기"},
-    "cable_triceps_pushdown": {"cueUp": "팔 아래로 펼 때 · 내쉬기", "cueDown": "손 올라올 때 · 들이쉬기"},
-    "cable_machine_biceps_curl": {"cueUp": "말아 올릴 때 · 내쉬기", "cueDown": "펴며 내릴 때 · 들이쉬기"},
-    "rear_delt_fly_machine": {"cueUp": "팔 뒤로 벌릴 때 · 내쉬기", "cueDown": "앞으로 돌아올 때 · 들이쉬기"},
-    "cable_face_pull": {"cueUp": "얼굴 쪽으로 당길 때 · 내쉬기", "cueDown": "팔 펴며 돌아갈 때 · 들이쉬기"},
-    "leg_press": {"cueUp": "발판 밀 때 · 내쉬기", "cueDown": "무릎 굽혀 내려올 때 · 들이쉬기"},
-    "leg_extension": {"cueUp": "다리 펼 때 · 내쉬기", "cueDown": "다리 내릴 때 · 들이쉬기"},
-    "leg_curl": {"cueUp": "뒤꿈치 당길 때 · 내쉬기", "cueDown": "다리 펴며 돌아갈 때 · 들이쉬기"},
-    "hack_squat_machine": {"cueUp": "일어설 때 · 내쉬기", "cueDown": "내려가기 전 · 크게 들이쉬고 배에 힘",
-      "breathing": "서 있을 때 크게 들이쉬고 배에 힘을 준 채 내려간다. 일어서며 무릎이 반쯤 펴졌을 때 내쉰다."},
-    "smith_machine_squat": {"cueUp": "일어설 때 · 내쉬기", "cueDown": "내려가기 전 · 크게 들이쉬고 배에 힘",
-      "breathing": "서 있을 때 크게 들이쉬고 배에 힘을 준 채 내려간다. 일어서며 무릎이 반쯤 펴졌을 때 내쉰다."},
-    "hip_abduction_machine": {"cueUp": "다리 벌릴 때 · 내쉬기", "cueDown": "다리 모을 때 · 들이쉬기"},
-    "hip_adduction_machine": {"cueUp": "다리 모을 때 · 내쉬기", "cueDown": "다리 벌어질 때 · 들이쉬기"},
-    "calf_raise_machine": {"cueUp": "뒤꿈치 들 때 · 내쉬기", "cueDown": "뒤꿈치 내릴 때 · 들이쉬기"},
-    "glute_kickback": {"cueUp": "다리 뒤로 찰 때 · 내쉬기", "cueDown": "다리 돌아올 때 · 들이쉬기"},
-    "hip_thrust_machine": {"cueUp": "엉덩이 들 때 · 내쉬기", "cueDown": "엉덩이 내릴 때 · 들이쉬기"},
-    "dumbbell_rdl": {"cueUp": "엉덩이 조이며 일어설 때 · 내쉬기", "cueDown": "엉덩이 빼며 내려갈 때 · 들이쉬기"},
-    "back_extension": {"cueUp": "올라올 때 · 내쉬기", "cueDown": "내려갈 때 · 들이쉬기"},
-    "crunch_machine": {"cueUp": "몸 말 때 · 끝까지 내쉬기", "cueDown": "돌아올 때 · 들이쉬기"},
-    "hanging_leg_raise": {"cueUp": "다리 올릴 때 · 내쉬기", "cueDown": "다리 내릴 때 · 들이쉬기"},
-    "cable_woodchop": {"cueUp": "대각선으로 당길 때 · 내쉬기", "cueDown": "돌아올 때 · 들이쉬기"},
-    "treadmill": {"breathing": "두 걸음 걷는 동안 코로 들이쉬고, 다음 두 걸음 동안 입으로 내쉰다. 여유가 있으면 세 걸음 들이쉬고 두 걸음 내쉬기. 이러면 내쉬는 발이 번갈아 바뀌어 옆구리 결림이 줄어든다."},
-    "stationary_bike": {"breathing": "오른발이 아래로 밟히는 순간을 박자로 센다. 오른발이 세 번 밟는 동안 코로 들이쉬고, 다음 세 번에서 네 번 밟는 동안 입으로 길게 내쉰다. 힘든 구간은 두 번 들이쉬고 두 번 내쉬기. 열 번마다 기준 발을 왼발로 바꾼다."},
-    "stair_climber": {"breathing": "두 칸 오르는 동안 코로 들이쉬고, 다음 두 칸 오르는 동안 입으로 내쉰다. 말을 못 할 만큼 숨이 차면 속도를 낮춘다."},
-    "elliptical": {"breathing": "오른발이 앞으로 나가는 순간을 박자로 센다. 두 번 동안 코로 들이쉬고, 다음 두 번 동안 입으로 내쉰다. 여유가 있으면 세 번씩."},
-    "rowing_machine": {"breathing": "다리로 밀어 몸이 뒤로 갈 때 내쉰다. 팔, 몸, 무릎 순서로 앞으로 돌아올 때 들이쉰다."},
-    "plank": {"breathing": "배에 힘을 준 채 코로 2초 들이쉬고, 입으로 3초에서 4초 길게 내쉰다. 내쉴 때 배꼽을 등 쪽으로 당겨 허리가 처지지 않게 한다."}
+ "exercises": {
+  "chest_press_machine": {
+   "cueUp": "밀어낼 때 · 내쉬기",
+   "cueDown": "가슴 쪽으로 돌아올 때 · 들이쉬기",
+   "breathing": "밀 때 내쉬세요. 돌아올 때 들이쉬세요."
   },
-  "stretches": {
-    "arm_circles": "팔이 위로 올라갈 때 들이쉬고, 아래로 내려올 때 내쉰다.",
-    "band_pull_apart": "밴드를 가슴 앞에서 벌릴 때 내쉬고, 팔이 앞으로 모일 때 들이쉰다.",
-    "scapular_wall_slide": "팔을 위로 밀어 올릴 때 들이쉬고, 팔꿈치를 옆구리 쪽으로 내릴 때 내쉰다.",
-    "thoracic_rotation": "팔을 열며 가슴이 천장을 향할 때 내쉬고, 팔을 다시 모을 때 들이쉰다.",
-    "pushup_plus": "가슴이 바닥으로 내려갈 때 들이쉬고, 바닥을 밀어 올라오며 등을 한 번 더 밀 때 내쉰다.",
-    "leg_swing_front": "다리가 앞으로 올라갈 때 내쉬고, 뒤로 돌아갈 때 들이쉰다.",
-    "leg_swing_side": "다리가 몸 앞을 가로질러 갈 때 내쉬고, 바깥으로 벌어질 때 들이쉰다.",
-    "bodyweight_squat": "앉으며 내려갈 때 들이쉬고, 일어설 때 내쉰다.",
-    "glute_bridge": "엉덩이를 들어 올릴 때 내쉬고, 내릴 때 들이쉰다.",
-    "walking_lunge": "앞무릎을 굽혀 내려갈 때 들이쉬고, 앞발로 밀어 일어설 때 내쉰다.",
-    "ankle_rocks": "무릎을 발끝 너머로 밀 때 내쉬고, 뺄 때 들이쉰다.",
-    "_hold": "자세를 잡고 코로 3초에서 4초 들이쉰다. 입으로 5초에서 6초 길게 내쉬며 그때만 조금 더 늘린다. 들이쉴 땐 그 자리에서 버틴다."
+  "pec_deck_fly": {
+   "cueUp": "팔 모을 때 · 내쉬기",
+   "cueDown": "팔 벌어질 때 · 들이쉬기",
+   "breathing": "팔을 모을 때 내쉬세요. 벌릴 때 들이쉬세요."
+  },
+  "incline_chest_press_machine": {
+   "cueUp": "위로 밀 때 · 내쉬기",
+   "cueDown": "내려올 때 · 들이쉬기",
+   "breathing": "밀어 올릴 때 내쉬세요. 내려올 때 들이쉬세요."
+  },
+  "shoulder_press_machine": {
+   "cueUp": "머리 위로 밀 때 · 내쉬기",
+   "cueDown": "귀 높이로 내릴 때 · 들이쉬기",
+   "breathing": "위로 밀 때 내쉬세요. 내릴 때 들이쉬세요."
+  },
+  "lateral_raise_machine": {
+   "cueUp": "팔 들 때 · 내쉬기",
+   "cueDown": "팔 내릴 때 · 들이쉬기",
+   "breathing": "팔을 들 때 내쉬세요. 내릴 때 들이쉬세요."
+  },
+  "lat_pulldown": {
+   "cueUp": "바 당길 때 · 내쉬기",
+   "cueDown": "팔 펴며 올라갈 때 · 들이쉬기",
+   "breathing": "바를 당길 때 내쉬세요. 올라갈 때 들이쉬세요."
+  },
+  "seated_cable_row": {
+   "cueUp": "배 쪽으로 당길 때 · 내쉬기",
+   "cueDown": "팔 펴며 돌아갈 때 · 들이쉬기",
+   "breathing": "당길 때 내쉬세요. 팔을 펼 때 들이쉬세요."
+  },
+  "seated_row_machine": {
+   "cueUp": "당길 때 · 내쉬기",
+   "cueDown": "앞으로 돌아갈 때 · 들이쉬기",
+   "breathing": "당길 때 내쉬세요. 돌아갈 때 들이쉬세요."
+  },
+  "assisted_pullup_dip_machine": {
+   "cueUp": "몸 올릴 때 · 내쉬기",
+   "cueDown": "몸 내려갈 때 · 들이쉬기",
+   "breathing": "몸을 올릴 때 내쉬세요. 내려갈 때 들이쉬세요."
+  },
+  "cable_triceps_pushdown": {
+   "cueUp": "팔 아래로 펼 때 · 내쉬기",
+   "cueDown": "손 올라올 때 · 들이쉬기",
+   "breathing": "팔을 펼 때 내쉬세요. 올라올 때 들이쉬세요."
+  },
+  "cable_machine_biceps_curl": {
+   "cueUp": "말아 올릴 때 · 내쉬기",
+   "cueDown": "펴며 내릴 때 · 들이쉬기",
+   "breathing": "말아 올릴 때 내쉬세요. 내릴 때 들이쉬세요."
+  },
+  "rear_delt_fly_machine": {
+   "cueUp": "팔 뒤로 벌릴 때 · 내쉬기",
+   "cueDown": "앞으로 돌아올 때 · 들이쉬기",
+   "breathing": "팔을 벌릴 때 내쉬세요. 돌아올 때 들이쉬세요."
+  },
+  "cable_face_pull": {
+   "cueUp": "얼굴 쪽으로 당길 때 · 내쉬기",
+   "cueDown": "팔 펴며 돌아갈 때 · 들이쉬기",
+   "breathing": "얼굴 쪽으로 당길 때 내쉬세요. 팔을 펼 때 들이쉬세요."
+  },
+  "leg_press": {
+   "cueUp": "발판 밀 때 · 내쉬기",
+   "cueDown": "무릎 굽혀 내려올 때 · 들이쉬기",
+   "breathing": "발판을 밀 때 내쉬세요. 내려올 때 들이쉬세요."
+  },
+  "leg_extension": {
+   "cueUp": "다리 펼 때 · 내쉬기",
+   "cueDown": "다리 내릴 때 · 들이쉬기",
+   "breathing": "다리를 펼 때 내쉬세요. 내릴 때 들이쉬세요."
+  },
+  "leg_curl": {
+   "cueUp": "뒤꿈치 당길 때 · 내쉬기",
+   "cueDown": "다리 펴며 돌아갈 때 · 들이쉬기",
+   "breathing": "뒤꿈치를 당길 때 내쉬세요. 펼 때 들이쉬세요."
+  },
+  "hack_squat_machine": {
+   "cueUp": "일어설 때 · 내쉬기",
+   "cueDown": "내려가기 전 · 크게 들이쉬고 배에 힘",
+   "breathing": "내려가기 전에 크게 들이쉬세요. 일어설 때 내쉬세요."
+  },
+  "smith_machine_squat": {
+   "cueUp": "일어설 때 · 내쉬기",
+   "cueDown": "내려가기 전 · 크게 들이쉬고 배에 힘",
+   "breathing": "내려가기 전에 크게 들이쉬세요. 일어설 때 내쉬세요."
+  },
+  "hip_abduction_machine": {
+   "cueUp": "다리 벌릴 때 · 내쉬기",
+   "cueDown": "다리 모을 때 · 들이쉬기",
+   "breathing": "다리를 벌릴 때 내쉬세요. 모을 때 들이쉬세요."
+  },
+  "hip_adduction_machine": {
+   "cueUp": "다리 모을 때 · 내쉬기",
+   "cueDown": "다리 벌어질 때 · 들이쉬기",
+   "breathing": "다리를 모을 때 내쉬세요. 벌릴 때 들이쉬세요."
+  },
+  "calf_raise_machine": {
+   "cueUp": "뒤꿈치 들 때 · 내쉬기",
+   "cueDown": "뒤꿈치 내릴 때 · 들이쉬기",
+   "breathing": "뒤꿈치를 들 때 내쉬세요. 내릴 때 들이쉬세요."
+  },
+  "glute_kickback": {
+   "cueUp": "다리 뒤로 찰 때 · 내쉬기",
+   "cueDown": "다리 돌아올 때 · 들이쉬기",
+   "breathing": "다리를 찰 때 내쉬세요. 돌아올 때 들이쉬세요."
+  },
+  "hip_thrust_machine": {
+   "cueUp": "엉덩이 들 때 · 내쉬기",
+   "cueDown": "엉덩이 내릴 때 · 들이쉬기",
+   "breathing": "엉덩이를 들 때 내쉬세요. 내릴 때 들이쉬세요."
+  },
+  "dumbbell_rdl": {
+   "cueUp": "엉덩이 조이며 일어설 때 · 내쉬기",
+   "cueDown": "엉덩이 빼며 내려갈 때 · 들이쉬기",
+   "breathing": "내려갈 때 들이쉬세요. 일어설 때 내쉬세요."
+  },
+  "back_extension": {
+   "cueUp": "올라올 때 · 내쉬기",
+   "cueDown": "내려갈 때 · 들이쉬기",
+   "breathing": "내려갈 때 들이쉬세요. 올라올 때 내쉬세요."
+  },
+  "crunch_machine": {
+   "cueUp": "몸 말 때 · 끝까지 내쉬기",
+   "cueDown": "돌아올 때 · 들이쉬기",
+   "breathing": "몸을 말 때 내쉬세요. 돌아올 때 들이쉬세요."
+  },
+  "hanging_leg_raise": {
+   "cueUp": "다리 올릴 때 · 내쉬기",
+   "cueDown": "다리 내릴 때 · 들이쉬기",
+   "breathing": "다리를 올릴 때 내쉬세요. 내릴 때 들이쉬세요."
+  },
+  "cable_woodchop": {
+   "cueUp": "대각선으로 당길 때 · 내쉬기",
+   "cueDown": "돌아올 때 · 들이쉬기",
+   "breathing": "당길 때 내쉬세요. 돌아올 때 들이쉬세요."
+  },
+  "treadmill": {
+   "breathing": "두 걸음에 들이쉬세요. 두 걸음에 내쉬세요."
+  },
+  "stationary_bike": {
+   "breathing": "오른발 세 번에 들이쉬세요. 세 번에 내쉬세요. 힘들면 두 번씩 하세요."
+  },
+  "stair_climber": {
+   "breathing": "두 칸에 들이쉬세요. 두 칸에 내쉬세요."
+  },
+  "elliptical": {
+   "breathing": "두 번에 들이쉬세요. 두 번에 내쉬세요."
+  },
+  "rowing_machine": {
+   "breathing": "밀 때 내쉬세요. 돌아올 때 들이쉬세요."
+  },
+  "plank": {
+   "breathing": "2초 들이쉬세요. 4초 내쉬세요. 배에 힘 주세요."
   }
+ },
+ "stretches": {
+  "arm_circles": "올릴 때 들이쉬세요. 내릴 때 내쉬세요.",
+  "band_pull_apart": "벌릴 때 내쉬세요. 모을 때 들이쉬세요.",
+  "scapular_wall_slide": "올릴 때 들이쉬세요. 내릴 때 내쉬세요.",
+  "thoracic_rotation": "팔을 열 때 내쉬세요. 모을 때 들이쉬세요.",
+  "pushup_plus": "내려갈 때 들이쉬세요. 밀 때 내쉬세요.",
+  "leg_swing_front": "앞으로 찰 때 내쉬세요. 뒤로 갈 때 들이쉬세요.",
+  "leg_swing_side": "안쪽으로 갈 때 내쉬세요. 바깥으로 갈 때 들이쉬세요.",
+  "bodyweight_squat": "앉을 때 들이쉬세요. 일어설 때 내쉬세요.",
+  "glute_bridge": "엉덩이를 들 때 내쉬세요. 내릴 때 들이쉬세요.",
+  "walking_lunge": "내려갈 때 들이쉬세요. 일어설 때 내쉬세요.",
+  "ankle_rocks": "밀 때 내쉬세요. 뺄 때 들이쉬세요.",
+  "_hold": "3초 들이쉬세요. 6초 내쉬며 조금 더 늘리세요."
+ }
 }

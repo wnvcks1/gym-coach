@@ -48,6 +48,19 @@ PATCHES = [
     return;
   }
   try {"""),
+    # 화면이 꽉 차면 사진 칸이 0 높이로 줄어드는 문제: 줄어들지 않게
+    (".photo{width:100%;aspect-ratio:4/3;", ".photo{flex:none;width:100%;aspect-ratio:4/3;"),
+    # 바닥 동작은 매트, 벽 동작은 등 뒤 벽을 그림
+    ("    } else el.prop.style.display = 'none';",
+     """    } else if (prop === 'mat') {
+      el.prop.setAttribute('x1', 15); el.prop.setAttribute('x2', 185); el.prop.setAttribute('y1', 139); el.prop.setAttribute('y2', 139);
+      el.prop.style.stroke = 'var(--rest)'; el.prop.style.strokeWidth = '6'; el.prop.style.opacity = '.55';
+      el.prop.style.display = '';
+    } else if (prop === 'wallBack') {
+      const x = Math.min(...[H, Sh, ...arms.flat(), ...legs.flat()].map((q) => q[0])) - 7;
+      el.prop.setAttribute('x1', x.toFixed(1)); el.prop.setAttribute('x2', x.toFixed(1)); el.prop.setAttribute('y1', 10); el.prop.setAttribute('y2', 142);
+      el.prop.style.display = '';
+    } else el.prop.style.display = 'none';"""),
     # 카운트다운: 삐 소리 대신 "삼, 이, 일, 시작" 음성. 세트 이름 말할 1.5초를 앞에 둠
     ("S.mode = 'ready'; S.t0 = Date.now(); S.dur = 3000;", "S.mode = 'ready'; S.t0 = Date.now(); S.dur = 4500;"),
     ("S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 3000;", "S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 4500;"),
@@ -193,6 +206,8 @@ def apply_breathing(html: str) -> str:
     for k, s in lib["stretches"].items():
         s["breathing"] = over["stretches"]["_hold"] if s["mode"] == "hold" else over["stretches"][k]
         s.setdefault("anim", STRETCH_ANIM.get(k))
+        if k in STRETCH_CUE:
+            s["cue"] = STRETCH_CUE[k]
     html = html[: m.start(1)] + json.dumps(lib, ensure_ascii=False) + html[m.end(1):]
     # 스트레칭 빈칸 채우기: 막대 인형 동작 13개를 ANIMS 끝에 추가
     anchor = "};\nconst SEG = "
@@ -201,6 +216,17 @@ def apply_breathing(html: str) -> str:
     extra = (Path(__file__).parent / "anims.js").read_text(encoding="utf-8")
     return html.replace(anchor, extra + anchor)
 
+
+# 바닥·벽 동작은 어디서 어떻게 하는지 먼저 말해 줌 (Chan: 기구가 안 보여 감이 안 옴)
+STRETCH_CUE = {
+    "glute_bridge": "매트에 등을 대고 누워 무릎을 세우세요. 엉덩이를 들어 1초 멈추세요.",
+    "figure_four_glute": "매트에 누워 한쪽 발목을 반대 무릎 위에 올리세요. 아래 다리를 가슴 쪽으로 당기세요.",
+    "thoracic_rotation": "매트에 옆으로 누워 무릎을 굽히세요. 위쪽 팔을 반대편으로 여세요.",
+    "pushup_plus": "매트에서 엎드려 팔을 펴세요. 무릎을 대도 됩니다. 끝에서 등을 한 번 더 미세요.",
+    "butterfly_adductor": "매트에 앉아 발바닥을 서로 붙이세요. 무릎을 바닥 쪽으로 내리세요.",
+    "scapular_wall_slide": "벽에 등과 팔꿈치를 붙이세요. 팔을 천천히 올렸다 내리세요.",
+    "band_pull_apart": "밴드를 어깨너비로 잡고 팔을 앞으로 펴세요. 가슴 앞에서 밴드를 벌리세요.",
+}
 
 STRETCH_ANIM = {
     "band_pull_apart": "bandPull", "scapular_wall_slide": "wallSlide", "thoracic_rotation": "openBook",
