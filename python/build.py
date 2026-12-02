@@ -161,18 +161,21 @@ def apply_photos(html: str) -> str:
         기본 사진이 연결된 HTML
     """
     cred = json.loads((Path(__file__).parent / "img_credits.json").read_text(encoding="utf-8"))
-    img = {k: f"{v['a']} · {v['l']}" for k, v in cred.items()}
+    root = Path(__file__).resolve().parent.parent
+    # Gemini 로 새로 만든 사진(result/gemini)은 출처 표기 없음, 나머지는 위키미디어 출처
+    ai = {f.stem for f in (root / "result" / "gemini").glob("*.png")}
+    img = {f.stem: "" if f.stem in ai else f"{cred[f.stem]['a']} · {cred[f.stem]['l']}" for f in (root / "img").glob("*.jpg")}
     reps = [
         ("function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }",
          "const IMG = " + json.dumps(img, ensure_ascii=False) + ";\n"
          "function machineOf(id) { const m = Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {};"
-         " return m.photo || !IMG[id] ? m : Object.assign({}, m, { photo: 'img:' + id }); }"),
+         " return m.photo || !(id in IMG) ? m : Object.assign({}, m, { photo: 'img:' + id }); }"),
         ("  if (assetId && assetId.startsWith('local:')) {",
          """  if (assetId && assetId.startsWith('img:')) {
     const id = assetId.slice(4), img = document.createElement('img');
     img.alt = ''; img.src = 'img/' + id + '.jpg'; img.onerror = () => { box.textContent = empty; };
     box.appendChild(img);
-    if (!box.classList.contains('thumb')) {
+    if (!box.classList.contains('thumb') && IMG[id]) {
       const c = document.createElement('small');
       c.textContent = '사진: ' + IMG[id] + ' · Wikimedia Commons';
       c.style.cssText = 'position:absolute;left:8px;right:8px;bottom:4px;font-size:9px;color:#fff;opacity:.75;text-shadow:0 0 3px #000;text-align:right';
