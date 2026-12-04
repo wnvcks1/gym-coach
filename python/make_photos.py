@@ -15,6 +15,8 @@ SRC, OUT = ROOT / "result" / "gemini", ROOT / "img"
 def fit(im: Image.Image, w: int = 800, h: int = 600, pad: float = 0.08) -> Image.Image:
     """흰 여백을 잘라내고 w×h 흰 캔버스 가운데에 놓음."""
     g = ImageOps.grayscale(im)
+    g.paste(255, (int(g.width * 0.93), int(g.height * 0.9), g.width, g.height))  # 오른쪽 아래 Gemini 별 표시 지움
+    g = g.point(lambda v: 255 if v > 215 else v)  # 연회색 스튜디오 바닥·배경을 흰색으로
     box = ImageOps.invert(g).point(lambda v: 255 if v > 18 else 0).getbbox()  # 거의 흰색이 아닌 영역
     if not box:
         raise SystemExit("빈 그림")
