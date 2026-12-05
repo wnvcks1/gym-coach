@@ -1,24 +1,29 @@
-"""앱이 말하는 문장을 조각(마침표·쉼표 단위)으로 나눠 Ava 다국어 목소리 mp3 로 미리 만듦.
+"""앱이 말하는 문장을 조각(마침표·쉼표 단위)으로 나눠 Airy TTS(Helen) mp3 로 미리 만듦.
 
 1) 만든 index.html 을 헤드리스 크롬으로 열어 모든 루틴·단계·세트의 실제 음성 문장을 모음
 2) 숫자처럼 값이 바뀌는 조각(킬로·분·초)은 범위로 추가
 3) 조각마다 voice/<해시>.mp3 생성(있으면 건너뜀), voice/map.json = {조각: 파일}
 앱은 문장의 모든 조각이 map 에 있으면 녹음을 차례로 틀고, 하나라도 없으면 폰 기본 목소리로 읽음.
 
-사용: python make_voice.py
+사용: python make_voice.py  (API 키는 python/airy_key.txt 한 줄. airy.so 콘솔 무료 플랜 5만 크레딧이면 충분)
 """
-import asyncio
 import hashlib
 import json
+import os
 import re
+import time
+import urllib.request
 from pathlib import Path
 
-import edge_tts
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "voice"
-VOICE = "en-US-AvaMultilingualNeural"
+VOICE = "32bc00af5126111d"  # Airy Helen
+_kf = Path(__file__).parent / "airy_key.txt"  # git 에 안 올림
+KEY = os.environ.get("AIRY_API_KEY") or (_kf.read_text(encoding="utf-8").strip() if _kf.exists() else "")
+_m = re.search(r"sk-[A-Za-z0-9_.-]+", KEY)  # 콘솔 예시 코드째 붙여넣어도 키만 뽑음
+KEY = _m.group(0) if _m else KEY
 
 COLLECT_JS = """() => {
   const said = new Set();
@@ -91,19 +96,31 @@ def collect() -> set[str]:
     return out
 
 
-async def synth(items: dict[str, str]) -> None:
+def tts(text: str) -> bytes:
+    """Airy API 로 한 조각을 mp3 로 받음."""
+    body = json.dumps({"model": "airy-tts-v1", "input": text, "language": "ko", "voice": VOICE}).encode()
+    req = urllib.request.Request("https://api.airy.so/v1/audio/speech", body, {
+        "Authorization": "Bearer " + KEY, "Content-Type": "application/json",
+        "User-Agent": "gym-coach-voice/1.0"})  # urllib 기본 이름은 Cloudflare 가 1010 으로 막음)
+    data = urllib.request.urlopen(req, timeout=60).read()
+    if len(data) < 500:
+        raise ValueError(f"응답이 소리가 아님: {data[:200]!r}")
+    return data
+
+
+def synth(items: dict[str, str]) -> None:
     """없는 파일만 생성. 실패하면 그 조각 이름을 모아 마지막에 멈춤."""
     fails = []
     for text, name in items.items():
         f = OUT / name
         if f.exists() and f.stat().st_size > 0:
             continue
-        for _ in range(3):
+        for k in range(3):
             try:
-                await edge_tts.Communicate(text, VOICE).save(str(f))
+                f.write_bytes(tts(text))
                 break
-            except Exception:  # 일시적 네트워크 오류는 재시도
-                await asyncio.sleep(2)
+            except Exception:  # 일시적 네트워크 오류·요청 한도는 잠깐 쉬고 재시도
+                time.sleep(2 * (k + 1))
         else:
             fails.append(text)
     if fails:
@@ -112,10 +129,12 @@ async def synth(items: dict[str, str]) -> None:
 
 def main() -> None:
     """조각 모으기 → 생성 → map.json 저장. 안 쓰는 옛 파일은 지움."""
+    if not KEY:
+        raise SystemExit("python/airy_key.txt 에 Airy API 키를 넣어 주세요")
     OUT.mkdir(exist_ok=True)
     pieces = sorted(collect())
-    items = {t: hashlib.sha1(t.encode("utf-8")).hexdigest()[:12] + ".mp3" for t in pieces}
-    asyncio.run(synth(items))
+    items = {t: hashlib.sha1((VOICE + t).encode("utf-8")).hexdigest()[:12] + ".mp3" for t in pieces}
+    synth(items)
     keep = set(items.values()) | {"map.json"}
     for f in OUT.iterdir():
         if f.name not in keep:
