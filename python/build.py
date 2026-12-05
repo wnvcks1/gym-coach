@@ -126,6 +126,11 @@ PATCHES = [
     ("  say(text, opt = {}) {\n    const rate = Store.profile.rate || 1;",
      "  say(text, opt = {}) {\n    if (opt.flush) Clips.stop();\n    if (Clips.play(text, opt)) { if (opt.flush) try { this.synth?.cancel(); } catch (_) {} return; }\n    const rate = Store.profile.rate || 1;"),
     ("  stop() { try { this.synth?.cancel(); }", "  stop() { Clips.stop(); try { this.synth?.cancel(); }"),
+    # 종료 버튼: 완료 화면 없이 기록만 저장하고 바로 처음 화면으로
+    ("  finishSession();\n});", "  finishSession(); show('home'); renderHome();\n});"),
+    # 녹음 없는 문장을 폰 목소리로 읽을 땐 앞 녹음을 끊음(두 목소리 겹침 방지)
+    ("    const rate = Store.profile.rate || 1;\n    if (this.synth && (this.ko || !this.tts)) {",
+     "    Clips.stop();\n    const rate = Store.profile.rate || 1;\n    if (this.synth && (this.ko || !this.tts)) {"),
     ("</script>\n\n</body></html>",
      """if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
