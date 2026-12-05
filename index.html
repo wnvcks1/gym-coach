@@ -394,6 +394,7 @@ const Voice = {
   say(text, opt = {}) {
     if (opt.flush) Clips.stop();
     if (Clips.play(text, opt)) { if (opt.flush) try { this.synth?.cancel(); } catch (_) {} return; }
+    Clips.stop();
     const rate = Store.profile.rate || 1;
     if (this.synth && (this.ko || !this.tts)) {
       if (opt.flush) this.synth.cancel();
@@ -1180,7 +1181,7 @@ let endArmed = 0;
 $('endBtn').addEventListener('click', () => {
   if (S.mode === 'done') { show('home'); renderHome(); return; }
   if (Date.now() - endArmed > 3000) { endArmed = Date.now(); toast('한 번 더 누르면 운동을 끝내고 기록함'); return; }
-  finishSession();
+  finishSession(); show('home'); renderHome();
 });
 $('repMinus').addEventListener('click', () => { S.repDone = Math.max(0, S.repDone - 1); $('repDone').textContent = S.repDone; });
 $('repPlus').addEventListener('click', () => { S.repDone += 1; $('repDone').textContent = S.repDone; });

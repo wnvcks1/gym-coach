@@ -23,7 +23,7 @@ VOICE = "en-US-AvaMultilingualNeural"
 COLLECT_JS = """() => {
   const said = new Set();
   Voice.say = (t) => { said.add(String(t)); };
-  Voice.unlock = () => {}; window.goFullscreen = () => {}; window.keepAwake = () => {};
+  Voice.unlock = () => {}; window.isOn = () => true; window.goFullscreen = () => {}; window.keepAwake = () => {};
   for (const day of Object.keys(LIB.days)) {
     S.day = day; S.steps = buildPlan(day); S.active = true;
     Voice.say('오늘은 ' + dayLabel(day) + ' 하는 날입니다. 먼저 몸을 데우고 스트레칭부터 합니다.');
