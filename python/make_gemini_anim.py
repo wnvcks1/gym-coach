@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 from make_anim import OUT, ROOT, compose
 
@@ -39,6 +40,14 @@ def split(a: np.ndarray, gap: int = 8) -> tuple[np.ndarray, np.ndarray]:
     a = a.copy()
     band = a[:, c - gap:c + gap]
     band[:, (band > 0.25).sum(0) > h * 0.6] = 0
+    # 한 칸의 기구가 가운데선을 넘어 옆 칸에 조각으로 남는 것: 덩어리 중 작은 쪽 조각을 지움
+    lab, _ = ndimage.label(a > 0)
+    for k in np.unique(lab[:, c - 1:c + 1]):
+        m = lab == k
+        l, r = m[:, :c].sum(), m[:, c:].sum()
+        if k and l and r:
+            side = a[:, :c] if l < r else a[:, c:]
+            side[(m[:, :c] if l < r else m[:, c:])] = 0
     return a[:, :c], a[:, c:2 * c]
 
 
@@ -48,7 +57,7 @@ def main() -> None:
     for i in sorted({p.name.rsplit("-", 1)[0] for p in SRC.glob("*.png")}):
         pair = SRC / f"{i}-pair.png"
         a, b = split(load(pair)) if pair.exists() else (load(SRC / f"{i}-1.png"), load(SRC / f"{i}-2.png"))
-        free = not EQUIP[i] or "band" in EQUIP[i]  # 고정된 물체가 없는 동작
+        free = not EQUIP[i] or "band" in EQUIP[i] or "dumbbell" in EQUIP[i]  # 고정된 물체가 없는 동작
         for n, im in enumerate(compose(a, b, search=True, fixed=not pair.exists() or free), 1):
             im.save(OUT / f"{i}-{n}.webp", quality=82, method=6)
         print(i)
@@ -61,4 +70,9 @@ if __name__ == "__main__":
     t[:, 5] = 1  # 벽(남아야 함)
     l, r = split(t)
     assert l[:, 5].sum() == 10 and l[:, 15:].sum() == 0 and r.sum() == 60
+    t = np.zeros((10, 40), np.float32)
+    t[2:8, 2:16] = t[2:8, 28:38] = 1
+    t[4, 16:23] = 1  # 왼쪽 칸 물체가 가운데선을 넘음 → 오른쪽 조각만 지워짐
+    l, r = split(t)
+    assert l[4, 16:20].sum() == 4 and r[:, :8].sum() == 0 and r.sum() == 60
     main()
