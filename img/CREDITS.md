@@ -33,3 +33,4 @@
 | plank.jpg | Jaykayfit | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Plank.jpg |
 | hanging_leg_raise.jpg | Alexandr Varlamov | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Alexandr_Varlamov_,Italia.jpg |
 | cable_woodchop.jpg | KeepActive Australia from Melbourne, VIC, Australia | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Functional_Trainer_Exercise_Machine_at_Gym.jpg |
+| glute_bridge.jpg | Everkinetic | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Bridge-2.png |

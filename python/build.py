@@ -63,7 +63,9 @@ PATCHES = [
     } else el.prop.style.display = 'none';"""),
     # 카운트다운: 삐 소리 대신 "삼, 이, 일, 시작" 음성. 세트 이름 말할 1.5초를 앞에 둠
     ("S.mode = 'ready'; S.t0 = Date.now(); S.dur = 3000;", "S.mode = 'ready'; S.t0 = Date.now(); S.dur = 4500;"),
-    ("S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 3000;", "S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 4500;"),
+    # 다음 동작은 자동으로 시작하지 않고, 안내 뒤 시작 버튼을 기다림(자세 잡을 시간)
+    ("  const prev = cur();\n  S.i++;\n  if (S.i >= S.steps.length) return finishSession();\n  const st = cur();\n  if (auto && prev.kind === 'stretch' && st.kind === 'stretch' && prev.phase === st.phase) {\n    S.set = 1;\n    Voice.say('다음, ' + st.name + (st.mode === 'hold' ? ' ' + st.n + '초' : ' ' + st.n + '회'), { flush: true });\n    S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 3000; S.lastTick = -1;\n    render();\n    return;\n  }\n  enterIntro();",
+     '  S.i++;\n  if (S.i >= S.steps.length) return finishSession();\n  enterIntro();'),
     ("Voice.say(setLabel(st, S.set) + ' 시작', { flush: true });", "Voice.say(setLabel(st, S.set), { flush: true });"),
     ("""    const sec = Math.floor(el / 1000);
     if (sec !== S.lastTick) { S.lastTick = sec; if (sec > 0 && sec < 3) beep(660, 90); }
@@ -116,7 +118,7 @@ PATCHES = [
     a.playbackRate = Store.profile.rate || 1;
     this.cur = a;
     a.onended = a.onerror = () => this.next();
-    a.play().catch(() => this.next());
+    a.play().catch(() => { if (this.cur === a) this.next(); });  // 끊긴 재생의 늦은 실패가 다음 조각을 또 틀어 겹치던 것 차단
   },
   stop() { this.q = []; if (this.cur) { this.cur.onended = this.cur.onerror = null; this.cur.pause(); this.cur = null; } },
 };
@@ -131,6 +133,14 @@ PATCHES = [
     # 녹음 없는 문장을 폰 목소리로 읽을 땐 앞 녹음을 끊음(두 목소리 겹침 방지)
     ("    const rate = Store.profile.rate || 1;\n    if (this.synth && (this.ko || !this.tts)) {",
      "    Clips.stop();\n    const rate = Store.profile.rate || 1;\n    if (this.synth && (this.ko || !this.tts)) {"),
+    # 목소리 속도 기본 1.2 (기존 저장값도 한 번만 1.2로 올림, 이후 설정에서 바꾼 값은 유지)
+    ("    if (!window.claude?.use) return;", "    if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }\n    if (!window.claude?.use) return;"),
+    ("snap.data());\n", "snap.data());\n      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n"),
+    # 멈췄다 다시 시작할 때 '계속' 음성 안 냄
+    ("S.pausedAt = 0; Voice.say('계속', { flush: true }); }", 'S.pausedAt = 0; }'),
+    # 스트레칭·맨몸 동작도 img/<id>.jpg 가 있으면 안내 화면에 졸라맨 대신 그림을 보여줌
+    ("    $('introPhoto').hidden = isStretch;\n    $('introAnimBox').hidden = !(isStretch && d.anim);\n    Anim.set('introAnim', isStretch ? d.anim : null, 'introAnimPh');\n    Anim.set('stageAnim', null);\n    if (!isStretch) fillPhoto($('introPhoto'), machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');",
+     "    const sp = isStretch && st.id in IMG;\n    $('introPhoto').hidden = isStretch && !sp;\n    $('introAnimBox').hidden = !(isStretch && d.anim) || sp;\n    Anim.set('introAnim', isStretch && !sp ? d.anim : null, 'introAnimPh');\n    Anim.set('stageAnim', null);\n    if (!isStretch || sp) fillPhoto($('introPhoto'), sp ? 'img:' + st.id : machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');"),
     ("</script>\n\n</body></html>",
      """if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
