@@ -331,6 +331,7 @@ const Store = {
   /** 로컬 캐시를 먼저 읽고, db 가 응답하면 덮어씀. */
   async init() {
     try { const raw = localStorage.getItem('gym.profile'); if (raw) Object.assign(this.profile, JSON.parse(raw)); } catch (_) {}
+    if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }
     if (!window.claude?.use) return;
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
@@ -341,6 +342,7 @@ const Store = {
       this.logs = this.ref.collection('logs');
       const snap = await this.ref.get();
       if (snap.exists) this.profile = Object.assign(structuredClone(DEFAULT_PROFILE), snap.data());
+      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }
       this.ready = true;
       this.cacheLocal();
     } catch (e) { log.warn('db init', e); }
@@ -440,7 +442,7 @@ const Clips = {
     a.playbackRate = Store.profile.rate || 1;
     this.cur = a;
     a.onended = a.onerror = () => this.next();
-    a.play().catch(() => this.next());
+    a.play().catch(() => { if (this.cur === a) this.next(); });  // 끊긴 재생의 늦은 실패가 다음 조각을 또 틀어 겹치던 것 차단
   },
   stop() { this.q = []; if (this.cur) { this.cur.onended = this.cur.onerror = null; this.cur.pause(); this.cur = null; } },
 };
@@ -484,7 +486,7 @@ function exDef(id) {
 }
 
 /** @param {string} id */
-const IMG = {"assisted_pullup_dip_machine": "", "back_extension": "", "cable_face_pull": "", "cable_machine_biceps_curl": "", "cable_triceps_pushdown": "", "cable_woodchop": "", "calf_raise_machine": "", "chest_press_machine": "", "crunch_machine": "", "dumbbell_rdl": "", "elliptical": "", "glute_kickback": "", "hack_squat_machine": "", "hanging_leg_raise": "", "hip_abduction_machine": "", "hip_adduction_machine": "", "hip_thrust_machine": "", "incline_chest_press_machine": "", "lateral_raise_machine": "", "lat_pulldown": "", "leg_curl": "", "leg_extension": "", "leg_press": "", "pec_deck_fly": "", "plank": "", "rear_delt_fly_machine": "", "rowing_machine": "", "seated_cable_row": "", "seated_row_machine": "", "shoulder_press_machine": "", "smith_machine_squat": "", "stair_climber": "", "stationary_bike": "", "treadmill": ""};
+const IMG = {"assisted_pullup_dip_machine": "", "back_extension": "", "cable_face_pull": "", "cable_machine_biceps_curl": "", "cable_triceps_pushdown": "", "cable_woodchop": "", "calf_raise_machine": "", "chest_press_machine": "", "crunch_machine": "", "dumbbell_rdl": "", "elliptical": "", "glute_bridge": "Everkinetic · CC BY-SA 3.0", "glute_kickback": "", "hack_squat_machine": "", "hanging_leg_raise": "", "hip_abduction_machine": "", "hip_adduction_machine": "", "hip_thrust_machine": "", "incline_chest_press_machine": "", "lateral_raise_machine": "", "lat_pulldown": "", "leg_curl": "", "leg_extension": "", "leg_press": "", "pec_deck_fly": "", "plank": "", "rear_delt_fly_machine": "", "rowing_machine": "", "seated_cable_row": "", "seated_row_machine": "", "shoulder_press_machine": "", "smith_machine_squat": "", "stair_climber": "", "stationary_bike": "", "treadmill": ""};
 function machineOf(id) { const m = Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; return m.photo || !(id in IMG) ? m : Object.assign({}, m, { photo: 'img:' + id }); }
 
 /**
@@ -727,17 +729,8 @@ function recordStep(st, feel) {
  * @param {boolean} auto
  */
 function nextStep(auto) {
-  const prev = cur();
   S.i++;
   if (S.i >= S.steps.length) return finishSession();
-  const st = cur();
-  if (auto && prev.kind === 'stretch' && st.kind === 'stretch' && prev.phase === st.phase) {
-    S.set = 1;
-    Voice.say('다음, ' + st.name + (st.mode === 'hold' ? ' ' + st.n + '초' : ' ' + st.n + '회'), { flush: true });
-    S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 4500; S.lastTick = -1;
-    render();
-    return;
-  }
   enterIntro();
 }
 
@@ -1076,11 +1069,12 @@ function render(entry) {
     $('introKicker').textContent = st.phase + (st.kind === 'lift' ? ' · 다음 기계로 이동' : '');
     $('introName').textContent = st.name;
     $('introMuscle').textContent = d.primary ? '주동근 ' + d.primary.join(', ') + (d.secondary && d.secondary.length ? ' · 보조 ' + d.secondary.join(', ') : '') : (d.target || '');
-    $('introPhoto').hidden = isStretch;
-    $('introAnimBox').hidden = !(isStretch && d.anim);
-    Anim.set('introAnim', isStretch ? d.anim : null, 'introAnimPh');
+    const sp = isStretch && st.id in IMG;
+    $('introPhoto').hidden = isStretch && !sp;
+    $('introAnimBox').hidden = !(isStretch && d.anim) || sp;
+    Anim.set('introAnim', isStretch && !sp ? d.anim : null, 'introAnimPh');
     Anim.set('stageAnim', null);
-    if (!isStretch) fillPhoto($('introPhoto'), machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');
+    if (!isStretch || sp) fillPhoto($('introPhoto'), sp ? 'img:' + st.id : machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');
     if (st.kind === 'lift') {
       const w = workKg(st.id);
       $('fKg').textContent = w.body ? '-' : (w.kg ?? '?'); $('fKgL').textContent = w.body ? '맨몸' : 'kg';
@@ -1158,7 +1152,7 @@ $('mainBtn').addEventListener('click', () => {
   Voice.unlock();
   if (S.mode === 'done') { show('home'); renderHome(); return; }
   if (S.mode === 'intro') { keepAwake(); enterReady(); return; }
-  if (S.pausedAt) { S.t0 += Date.now() - S.pausedAt; S.pausedAt = 0; Voice.say('계속', { flush: true }); }
+  if (S.pausedAt) { S.t0 += Date.now() - S.pausedAt; S.pausedAt = 0; }
   else { S.pausedAt = Date.now(); Voice.stop(); }
   render();
 });

@@ -36,7 +36,6 @@ COLLECT_JS = """() => {
       S.i = i;
       try { enterIntro(); } catch (e) {}
       Voice.say(st.name + ' 끝. 마지막 세트 느낌을 골라 주세요.');
-      if (st.kind === 'stretch') Voice.say('다음, ' + st.name + (st.mode === 'hold' ? ' ' + st.n + '초' : ' ' + st.n + '회'));
       for (let s = 1; s <= (st.sets || 1) + 1; s++) {
         Voice.say(setLabel(st, s));
         if (st.rest) {
@@ -49,7 +48,7 @@ COLLECT_JS = """() => {
   return [...said];
 }"""
 
-FIXED = ["일", "이", "삼", "시작", "계속", "반대쪽", "30초 추가", "10초 남았어요", "좋아요", "호흡",
+FIXED = ["일", "이", "삼", "시작", "반대쪽", "30초 추가", "10초 남았어요", "좋아요", "호흡",
          "수고했어요", "오늘 운동 끝입니다", "소리 잘 들리나요", "하나", "둘", "셋"]
 
 
