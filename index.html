@@ -493,7 +493,8 @@ function exDef(id) {
 
 /** @param {string} id */
 const IMG = {"assisted_pullup_dip_machine": "", "back_extension": "", "cable_face_pull": "", "cable_machine_biceps_curl": "", "cable_triceps_pushdown": "", "cable_woodchop": "", "calf_raise_machine": "", "chest_press_machine": "", "crunch_machine": "", "dumbbell_rdl": "", "elliptical": "", "glute_kickback": "", "hack_squat_machine": "", "hanging_leg_raise": "", "hip_abduction_machine": "", "hip_adduction_machine": "", "hip_thrust_machine": "", "incline_chest_press_machine": "", "lateral_raise_machine": "", "lat_pulldown": "", "leg_curl": "", "leg_extension": "", "leg_press": "", "pec_deck_fly": "", "plank": "", "rear_delt_fly_machine": "", "rowing_machine": "", "seated_cable_row": "", "seated_row_machine": "", "shoulder_press_machine": "", "smith_machine_squat": "", "stair_climber": "", "stationary_bike": "", "treadmill": ""};
-const ANIM = new Set(["assisted_pullup_dip_machine", "back_extension", "cable_machine_biceps_curl", "cable_triceps_pushdown", "calf_raise_machine", "chest_press_machine", "dumbbell_rdl", "glute_bridge", "glute_kickback", "hip_abduction_machine", "hip_adduction_machine", "incline_chest_press_machine", "leg_curl", "leg_extension", "leg_press", "pec_deck_fly", "pushup_plus", "seated_cable_row", "shoulder_press_machine", "smith_machine_squat"]);
+const ANIM = new Set(["ankle_rocks", "arm_circles", "assisted_pullup_dip_machine", "back_extension", "band_pull_apart", "bodyweight_squat", "butterfly_adductor", "cable_face_pull", "cable_machine_biceps_curl", "cable_triceps_pushdown", "cable_woodchop", "calf_raise_machine", "chest_press_machine", "cross_body_shoulder", "crunch_machine", "doorway_chest_stretch", "dumbbell_rdl", "elliptical", "figure_four_glute", "glute_bridge", "glute_kickback", "hack_squat_machine", "hanging_leg_raise", "hip_abduction_machine", "hip_adduction_machine", "hip_thrust_machine", "incline_chest_press_machine", "kneeling_hip_flexor", "lat_pulldown", "lat_stretch", "lateral_raise_machine", "leg_curl", "leg_extension", "leg_press", "leg_swing_front", "leg_swing_side", "overhead_triceps", "pec_deck_fly", "plank", "pushup_plus", "rear_delt_fly_machine", "rowing_machine", "scapular_wall_slide", "seated_cable_row", "seated_hamstring", "seated_row_machine", "shoulder_press_machine", "smith_machine_squat", "stair_climber", "standing_quad", "stationary_bike", "thoracic_rotation", "treadmill", "upper_trap_stretch", "walking_lunge", "wall_calf"]);
+const ANIM_AI = new Set(["ankle_rocks", "arm_circles", "band_pull_apart", "bodyweight_squat", "butterfly_adductor", "cable_face_pull", "cable_woodchop", "cross_body_shoulder", "crunch_machine", "doorway_chest_stretch", "elliptical", "figure_four_glute", "hack_squat_machine", "hanging_leg_raise", "hip_thrust_machine", "kneeling_hip_flexor", "lat_pulldown", "lat_stretch", "lateral_raise_machine", "leg_swing_front", "leg_swing_side", "overhead_triceps", "plank", "rear_delt_fly_machine", "rowing_machine", "scapular_wall_slide", "seated_hamstring", "seated_row_machine", "stair_climber", "standing_quad", "stationary_bike", "thoracic_rotation", "treadmill", "upper_trap_stretch", "walking_lunge", "wall_calf"]);
 /**
  * 동작 그림 2장(시작·끝 자세)을 겹쳐 넣음. loop 면 CSS 로 계속 오가고, 아니면 ekPose 가 박자에 맞춤.
  * @param {HTMLElement} box
@@ -508,7 +509,7 @@ function fillAnim(box, id, loop) {
     if (n === 2) i.className = 'ek2' + (loop ? ' loop' : '');
     box.appendChild(i);
   }
-  if (loop) {
+  if (loop && !ANIM_AI.has(id)) {
     const c = document.createElement('small');
     c.textContent = '그림: Everkinetic · CC BY-SA 4.0';
     c.style.cssText = 'position:absolute;right:8px;bottom:4px;font-size:9px;color:#666';
@@ -1150,7 +1151,7 @@ function render(entry) {
   Anim.set('introAnim', null);
   const ek = ANIM.has(st.id);
   $('stageEk').hidden = !ek;
-  if (ek && $('stageEk').dataset.id !== st.id) { fillAnim($('stageEk'), st.id, false); $('stageEk').dataset.id = st.id; }
+  if (ek && $('stageEk').dataset.id !== st.id) { fillAnim($('stageEk'), st.id, st.kind === 'cardio'); $('stageEk').dataset.id = st.id; }
   ekPose(S.mode === 'work' && (st.hold || st.mode === 'hold') ? 1 : 0);
   Anim.set('stageAnim', !ek && sd && sd.anim ? sd.anim : null);
   $('stageView').classList.toggle('has-anim', ek || !!(sd && sd.anim));

@@ -150,7 +150,7 @@ PATCHES = [
      "function fillPhoto(box, assetId, empty) {\n  box.textContent = ''; box.classList.remove('ek');"),
     # 세트 중 화면: 동작 그림이 있으면 졸라맨 대신 보여주고, 박자에 맞춰 시작↔끝 자세를 오감
     ("  Anim.set('stageAnim', sd && sd.anim ? sd.anim : null);\n  $('stageView').classList.toggle('has-anim', !!(sd && sd.anim));",
-     "  const ek = ANIM.has(st.id);\n  $('stageEk').hidden = !ek;\n  if (ek && $('stageEk').dataset.id !== st.id) { fillAnim($('stageEk'), st.id, false); $('stageEk').dataset.id = st.id; }\n  ekPose(S.mode === 'work' && (st.hold || st.mode === 'hold') ? 1 : 0);\n  Anim.set('stageAnim', !ek && sd && sd.anim ? sd.anim : null);\n  $('stageView').classList.toggle('has-anim', ek || !!(sd && sd.anim));"),
+     "  const ek = ANIM.has(st.id);\n  $('stageEk').hidden = !ek;\n  if (ek && $('stageEk').dataset.id !== st.id) { fillAnim($('stageEk'), st.id, st.kind === 'cardio'); $('stageEk').dataset.id = st.id; }\n  ekPose(S.mode === 'work' && (st.hold || st.mode === 'hold') ? 1 : 0);\n  Anim.set('stageAnim', !ek && sd && sd.anim ? sd.anim : null);\n  $('stageView').classList.toggle('has-anim', ek || !!(sd && sd.anim));"),
     ("const t = d.tempo, tot = t[0] + t[1] + t[2], pos = frac * tot;",
      "const t = d.tempo, tot = t[0] + t[1] + t[2], pos = frac * tot;\n        ekPose(pos < t[0] ? pos / t[0] : pos < t[0] + t[1] ? 1 : 1 - (pos - t[0] - t[1]) / t[2]);"),
     ("      }\n    } else if (st.kind === 'stretch' || st.hold) {",
@@ -194,7 +194,7 @@ function fillAnim(box, id, loop) {
     if (n === 2) i.className = 'ek2' + (loop ? ' loop' : '');
     box.appendChild(i);
   }
-  if (loop) {
+  if (loop && !ANIM_AI.has(id)) {
     const c = document.createElement('small');
     c.textContent = '그림: Everkinetic · CC BY-SA 4.0';
     c.style.cssText = 'position:absolute;right:8px;bottom:4px;font-size:9px;color:#666';
@@ -223,11 +223,13 @@ def apply_photos(html: str) -> str:
     # Gemini 로 새로 만든 사진(result/gemini)은 출처 표기 없음, 나머지는 위키미디어 출처
     ai = {f.stem for f in (root / "result" / "gemini").glob("*.png")}
     img = {f.stem: "" if f.stem in ai else f"{cred[f.stem]['a']} · {cred[f.stem]['l']}" for f in (root / "img").glob("*.jpg")}
-    anim = sorted(f.name[:-7] for f in (root / "img" / "anim").glob("*-1.webp"))  # make_anim.py 결과
+    anim = sorted(f.name[:-7] for f in (root / "img" / "anim").glob("*-1.webp"))  # make_anim.py·make_gemini_anim.py 결과
+    anim_ai = sorted({f.name.rsplit("-", 1)[0] for f in (root / "result" / "gemini_anim").glob("*.png")})  # 출처 표기 없음
     reps = [
         ("function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }",
          "const IMG = " + json.dumps(img, ensure_ascii=False) + ";\n"
-         "const ANIM = new Set(" + json.dumps(anim) + ");\n" + ANIM_JS +
+         "const ANIM = new Set(" + json.dumps(anim) + ");\n"
+         "const ANIM_AI = new Set(" + json.dumps(anim_ai) + ");\n" + ANIM_JS +
          "function machineOf(id) { const m = Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {};"
          " return m.photo || !(id in IMG) ? m : Object.assign({}, m, { photo: 'img:' + id }); }"),
         ("  if (assetId && assetId.startsWith('local:')) {",
