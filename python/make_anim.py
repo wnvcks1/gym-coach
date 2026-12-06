@@ -98,9 +98,9 @@ def align(a: np.ndarray, b: np.ndarray, top: bool, search: bool) -> tuple[np.nda
     return best[1], best[2], best[3]
 
 
-def compose(a: np.ndarray, b: np.ndarray, top: bool = False, search: bool = False, w: int = 800, h: int = 600, pad: float = 0.06) -> list[Image.Image]:
-    """두 그림을 같은 좌표에 놓고 함께 잘라 w×h 흰 캔버스 가운데에 같은 배율로 맞춤."""
-    b, dy, dx = align(a, b, top, search)
+def compose(a: np.ndarray, b: np.ndarray, top: bool = False, search: bool = False, w: int = 800, h: int = 600, pad: float = 0.06, fixed: bool = False) -> list[Image.Image]:
+    """두 그림을 같은 좌표에 놓고 함께 잘라 w×h 흰 캔버스 가운데에 같은 배율로 맞춤. fixed 면 이미 같은 좌표라 맞추기 생략."""
+    b, dy, dx = (b, 0, 0) if fixed else align(a, b, top, search)
     y0, x0 = min(0, dy), min(0, dx)
     H, W = max(a.shape[0], dy + b.shape[0]) - y0, max(a.shape[1], dx + b.shape[1]) - x0
     cv = np.zeros((2, H, W), np.float32)
