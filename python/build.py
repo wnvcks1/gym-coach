@@ -138,9 +138,23 @@ PATCHES = [
     ("snap.data());\n", "snap.data());\n      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n"),
     # 멈췄다 다시 시작할 때 '계속' 음성 안 냄
     ("S.pausedAt = 0; Voice.say('계속', { flush: true }); }", 'S.pausedAt = 0; }'),
-    # 스트레칭·맨몸 동작도 img/<id>.jpg 가 있으면 안내 화면에 졸라맨 대신 그림을 보여줌
+    # 그림(img/anim 동작 그림 또는 img/<id>.jpg)이 있으면 안내 화면에 졸라맨·기구 사진 대신 보여줌
     ("    $('introPhoto').hidden = isStretch;\n    $('introAnimBox').hidden = !(isStretch && d.anim);\n    Anim.set('introAnim', isStretch ? d.anim : null, 'introAnimPh');\n    Anim.set('stageAnim', null);\n    if (!isStretch) fillPhoto($('introPhoto'), machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');",
-     "    const sp = isStretch && st.id in IMG;\n    $('introPhoto').hidden = isStretch && !sp;\n    $('introAnimBox').hidden = !(isStretch && d.anim) || sp;\n    Anim.set('introAnim', isStretch && !sp ? d.anim : null, 'introAnimPh');\n    Anim.set('stageAnim', null);\n    if (!isStretch || sp) fillPhoto($('introPhoto'), sp ? 'img:' + st.id : machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');"),
+     "    const ek = ANIM.has(st.id), sp = isStretch && (ek || st.id in IMG);\n    $('introPhoto').hidden = isStretch && !sp;\n    $('introAnimBox').hidden = !(isStretch && d.anim) || sp;\n    Anim.set('introAnim', isStretch && !sp ? d.anim : null, 'introAnimPh');\n    Anim.set('stageAnim', null);\n    if (ek) fillAnim($('introPhoto'), st.id, true);\n    else if (!isStretch || sp) fillPhoto($('introPhoto'), sp ? 'img:' + st.id : machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');"),
+    # 동작 그림 2장(시작·끝 자세)을 겹쳐 보여주는 자리와 모양
+    ('aria-label="스트레칭 동작"></svg>\n      <p class="sub" id="stageTop">',
+     'aria-label="스트레칭 동작"></svg>\n      <div class="photo ek" id="stageEk" hidden style="width:min(60vw,240px)"></div>\n      <p class="sub" id="stageTop">'),
+    (".photo img{width:100%;height:100%;object-fit:cover}",
+     ".photo img{width:100%;height:100%;object-fit:cover}\n.ek{position:relative;background:#fff}\n.ek img{position:absolute;inset:0;object-fit:contain}\n.ek .ek2{opacity:0;transition:opacity .12s linear}\n.ek .ek2.loop{transition:none;animation:ek 3.6s ease-in-out infinite}\n@keyframes ek{0%,22%{opacity:0}42%,64%{opacity:1}86%,100%{opacity:0}}"),
+    ("function fillPhoto(box, assetId, empty) {\n  box.textContent = '';",
+     "function fillPhoto(box, assetId, empty) {\n  box.textContent = ''; box.classList.remove('ek');"),
+    # 세트 중 화면: 동작 그림이 있으면 졸라맨 대신 보여주고, 박자에 맞춰 시작↔끝 자세를 오감
+    ("  Anim.set('stageAnim', sd && sd.anim ? sd.anim : null);\n  $('stageView').classList.toggle('has-anim', !!(sd && sd.anim));",
+     "  const ek = ANIM.has(st.id);\n  $('stageEk').hidden = !ek;\n  if (ek && $('stageEk').dataset.id !== st.id) { fillAnim($('stageEk'), st.id, false); $('stageEk').dataset.id = st.id; }\n  ekPose(S.mode === 'work' && (st.hold || st.mode === 'hold') ? 1 : 0);\n  Anim.set('stageAnim', !ek && sd && sd.anim ? sd.anim : null);\n  $('stageView').classList.toggle('has-anim', ek || !!(sd && sd.anim));"),
+    ("const t = d.tempo, tot = t[0] + t[1] + t[2], pos = frac * tot;",
+     "const t = d.tempo, tot = t[0] + t[1] + t[2], pos = frac * tot;\n        ekPose(pos < t[0] ? pos / t[0] : pos < t[0] + t[1] ? 1 : 1 - (pos - t[0] - t[1]) / t[2]);"),
+    ("      }\n    } else if (st.kind === 'stretch' || st.hold) {",
+     "      } else ekPose(frac < 0.5 ? frac * 2 : 2 - frac * 2);\n    } else if (st.kind === 'stretch' || st.hold) {"),
     ("</script>\n\n</body></html>",
      """if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
@@ -166,6 +180,35 @@ def build(src: Path) -> str:
     return apply_photos(apply_breathing(html))
 
 
+ANIM_JS = """/**
+ * 동작 그림 2장(시작·끝 자세)을 겹쳐 넣음. loop 면 CSS 로 계속 오가고, 아니면 ekPose 가 박자에 맞춤.
+ * @param {HTMLElement} box
+ * @param {string} id
+ * @param {boolean} loop
+ */
+function fillAnim(box, id, loop) {
+  box.textContent = ''; box.classList.add('ek');
+  for (const n of [1, 2]) {
+    const i = document.createElement('img');
+    i.alt = n === 1 ? '동작 그림' : ''; i.src = 'img/anim/' + id + '-' + n + '.webp';
+    if (n === 2) i.className = 'ek2' + (loop ? ' loop' : '');
+    box.appendChild(i);
+  }
+  if (loop) {
+    const c = document.createElement('small');
+    c.textContent = '그림: Everkinetic · CC BY-SA 4.0';
+    c.style.cssText = 'position:absolute;right:8px;bottom:4px;font-size:9px;color:#666';
+    box.appendChild(c);
+  }
+}
+/**
+ * 세트 중 그림 자세. 0=시작 자세, 1=끝 자세.
+ * @param {number} f
+ */
+function ekPose(f) { const b = document.querySelector('#stageEk .ek2'); if (b) b.style.opacity = Math.max(0, Math.min(1, f)).toFixed(2); }
+"""
+
+
 def apply_photos(html: str) -> str:
     """내 사진이 없는 종목에 img/<id>.jpg(위키미디어 자유 라이선스)를 기본 사진으로 붙임.
 
@@ -180,9 +223,11 @@ def apply_photos(html: str) -> str:
     # Gemini 로 새로 만든 사진(result/gemini)은 출처 표기 없음, 나머지는 위키미디어 출처
     ai = {f.stem for f in (root / "result" / "gemini").glob("*.png")}
     img = {f.stem: "" if f.stem in ai else f"{cred[f.stem]['a']} · {cred[f.stem]['l']}" for f in (root / "img").glob("*.jpg")}
+    anim = sorted(f.name[:-7] for f in (root / "img" / "anim").glob("*-1.webp"))  # make_anim.py 결과
     reps = [
         ("function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }",
          "const IMG = " + json.dumps(img, ensure_ascii=False) + ";\n"
+         "const ANIM = new Set(" + json.dumps(anim) + ");\n" + ANIM_JS +
          "function machineOf(id) { const m = Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {};"
          " return m.photo || !(id in IMG) ? m : Object.assign({}, m, { photo: 'img:' + id }); }"),
         ("  if (assetId && assetId.startsWith('local:')) {",

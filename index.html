@@ -74,6 +74,11 @@ input[type=number],input[type=text],select{width:100%;min-height:48px;border-rad
 input[type=range]{width:100%;accent-color:var(--work)}
 .photo{flex:none;width:100%;aspect-ratio:4/3;max-width:100%;border-radius:16px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--mute);font-size:14px}
 .photo img{width:100%;height:100%;object-fit:cover}
+.ek{position:relative;background:#fff}
+.ek img{position:absolute;inset:0;object-fit:contain}
+.ek .ek2{opacity:0;transition:opacity .12s linear}
+.ek .ek2.loop{transition:none;animation:ek 3.6s ease-in-out infinite}
+@keyframes ek{0%,22%{opacity:0}42%,64%{opacity:1}86%,100%{opacity:0}}
 .thumb{width:64px;height:64px;flex:none;border-radius:12px;background:var(--panel2);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:11px}
 .thumb img{width:100%;height:100%;object-fit:cover}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
@@ -199,6 +204,7 @@ details[open] summary{margin-bottom:8px}
     <!-- 진행 화면 -->
     <div class="stage" id="stageView" hidden>
       <svg class="anim" id="stageAnim" viewBox="0 0 200 150" style="max-width:min(60vw,240px)" hidden role="img" aria-label="스트레칭 동작"></svg>
+      <div class="photo ek" id="stageEk" hidden style="width:min(60vw,240px)"></div>
       <p class="sub" id="stageTop">1세트</p>
       <div class="big work" id="bigNum">3</div>
       <p class="sub" id="stageBottom">준비</p>
@@ -486,7 +492,34 @@ function exDef(id) {
 }
 
 /** @param {string} id */
-const IMG = {"assisted_pullup_dip_machine": "", "back_extension": "", "cable_face_pull": "", "cable_machine_biceps_curl": "", "cable_triceps_pushdown": "", "cable_woodchop": "", "calf_raise_machine": "", "chest_press_machine": "", "crunch_machine": "", "dumbbell_rdl": "", "elliptical": "", "glute_bridge": "Everkinetic · CC BY-SA 3.0", "glute_kickback": "", "hack_squat_machine": "", "hanging_leg_raise": "", "hip_abduction_machine": "", "hip_adduction_machine": "", "hip_thrust_machine": "", "incline_chest_press_machine": "", "lateral_raise_machine": "", "lat_pulldown": "", "leg_curl": "", "leg_extension": "", "leg_press": "", "pec_deck_fly": "", "plank": "", "rear_delt_fly_machine": "", "rowing_machine": "", "seated_cable_row": "", "seated_row_machine": "", "shoulder_press_machine": "", "smith_machine_squat": "", "stair_climber": "", "stationary_bike": "", "treadmill": ""};
+const IMG = {"assisted_pullup_dip_machine": "", "back_extension": "", "cable_face_pull": "", "cable_machine_biceps_curl": "", "cable_triceps_pushdown": "", "cable_woodchop": "", "calf_raise_machine": "", "chest_press_machine": "", "crunch_machine": "", "dumbbell_rdl": "", "elliptical": "", "glute_kickback": "", "hack_squat_machine": "", "hanging_leg_raise": "", "hip_abduction_machine": "", "hip_adduction_machine": "", "hip_thrust_machine": "", "incline_chest_press_machine": "", "lateral_raise_machine": "", "lat_pulldown": "", "leg_curl": "", "leg_extension": "", "leg_press": "", "pec_deck_fly": "", "plank": "", "rear_delt_fly_machine": "", "rowing_machine": "", "seated_cable_row": "", "seated_row_machine": "", "shoulder_press_machine": "", "smith_machine_squat": "", "stair_climber": "", "stationary_bike": "", "treadmill": ""};
+const ANIM = new Set(["assisted_pullup_dip_machine", "back_extension", "cable_machine_biceps_curl", "cable_triceps_pushdown", "calf_raise_machine", "chest_press_machine", "dumbbell_rdl", "glute_bridge", "glute_kickback", "hip_abduction_machine", "hip_adduction_machine", "incline_chest_press_machine", "leg_curl", "leg_extension", "leg_press", "pec_deck_fly", "pushup_plus", "seated_cable_row", "shoulder_press_machine", "smith_machine_squat"]);
+/**
+ * 동작 그림 2장(시작·끝 자세)을 겹쳐 넣음. loop 면 CSS 로 계속 오가고, 아니면 ekPose 가 박자에 맞춤.
+ * @param {HTMLElement} box
+ * @param {string} id
+ * @param {boolean} loop
+ */
+function fillAnim(box, id, loop) {
+  box.textContent = ''; box.classList.add('ek');
+  for (const n of [1, 2]) {
+    const i = document.createElement('img');
+    i.alt = n === 1 ? '동작 그림' : ''; i.src = 'img/anim/' + id + '-' + n + '.webp';
+    if (n === 2) i.className = 'ek2' + (loop ? ' loop' : '');
+    box.appendChild(i);
+  }
+  if (loop) {
+    const c = document.createElement('small');
+    c.textContent = '그림: Everkinetic · CC BY-SA 4.0';
+    c.style.cssText = 'position:absolute;right:8px;bottom:4px;font-size:9px;color:#666';
+    box.appendChild(c);
+  }
+}
+/**
+ * 세트 중 그림 자세. 0=시작 자세, 1=끝 자세.
+ * @param {number} f
+ */
+function ekPose(f) { const b = document.querySelector('#stageEk .ek2'); if (b) b.style.opacity = Math.max(0, Math.min(1, f)).toFixed(2); }
 function machineOf(id) { const m = Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; return m.photo || !(id in IMG) ? m : Object.assign({}, m, { photo: 'img:' + id }); }
 
 /**
@@ -802,8 +835,9 @@ function tick() {
       const d = st.kind === 'lift' ? exDef(st.id) : null;
       if (d) {
         const t = d.tempo, tot = t[0] + t[1] + t[2], pos = frac * tot;
+        ekPose(pos < t[0] ? pos / t[0] : pos < t[0] + t[1] ? 1 : 1 - (pos - t[0] - t[1]) / t[2]);
         $('stageBottom').textContent = pos < t[0] ? (d.cueUp || '힘주기 · 내쉬기') : pos < t[0] + t[1] ? '멈춤' : (d.cueDown || '천천히 · 들이쉬기');
-      }
+      } else ekPose(frac < 0.5 ? frac * 2 : 2 - frac * 2);
     } else if (st.kind === 'stretch' || st.hold) {
       const sec = Math.floor(el / 1000) + 1;
       if (sec !== S.lastTick && sec <= (st.hold || st.n)) { S.lastTick = sec; Voice.say(koCount(sec), { flush: true }); $('bigNum').textContent = String(sec); }
@@ -991,7 +1025,7 @@ function show(id) {
  * @param {string} empty
  */
 function fillPhoto(box, assetId, empty) {
-  box.textContent = '';
+  box.textContent = ''; box.classList.remove('ek');
   if (assetId && assetId.startsWith('img:')) {
     const id = assetId.slice(4), img = document.createElement('img');
     img.alt = ''; img.src = 'img/' + id + '.jpg'; img.onerror = () => { box.textContent = empty; };
@@ -1069,12 +1103,13 @@ function render(entry) {
     $('introKicker').textContent = st.phase + (st.kind === 'lift' ? ' · 다음 기계로 이동' : '');
     $('introName').textContent = st.name;
     $('introMuscle').textContent = d.primary ? '주동근 ' + d.primary.join(', ') + (d.secondary && d.secondary.length ? ' · 보조 ' + d.secondary.join(', ') : '') : (d.target || '');
-    const sp = isStretch && st.id in IMG;
+    const ek = ANIM.has(st.id), sp = isStretch && (ek || st.id in IMG);
     $('introPhoto').hidden = isStretch && !sp;
     $('introAnimBox').hidden = !(isStretch && d.anim) || sp;
     Anim.set('introAnim', isStretch && !sp ? d.anim : null, 'introAnimPh');
     Anim.set('stageAnim', null);
-    if (!isStretch || sp) fillPhoto($('introPhoto'), sp ? 'img:' + st.id : machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');
+    if (ek) fillAnim($('introPhoto'), st.id, true);
+    else if (!isStretch || sp) fillPhoto($('introPhoto'), sp ? 'img:' + st.id : machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');
     if (st.kind === 'lift') {
       const w = workKg(st.id);
       $('fKg').textContent = w.body ? '-' : (w.kg ?? '?'); $('fKgL').textContent = w.body ? '맨몸' : 'kg';
@@ -1113,8 +1148,12 @@ function render(entry) {
   // ready / work / rest
   const sd = st.kind === 'stretch' ? LIB.stretches[st.id] : null;
   Anim.set('introAnim', null);
-  Anim.set('stageAnim', sd && sd.anim ? sd.anim : null);
-  $('stageView').classList.toggle('has-anim', !!(sd && sd.anim));
+  const ek = ANIM.has(st.id);
+  $('stageEk').hidden = !ek;
+  if (ek && $('stageEk').dataset.id !== st.id) { fillAnim($('stageEk'), st.id, false); $('stageEk').dataset.id = st.id; }
+  ekPose(S.mode === 'work' && (st.hold || st.mode === 'hold') ? 1 : 0);
+  Anim.set('stageAnim', !ek && sd && sd.anim ? sd.anim : null);
+  $('stageView').classList.toggle('has-anim', ek || !!(sd && sd.anim));
   const big = $('bigNum');
   big.className = 'big ' + (S.mode === 'rest' ? 'rest' : 'work');
   $('tempoFill').style.width = '0%';
