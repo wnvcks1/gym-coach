@@ -214,5 +214,113 @@
   "front view",
   "sitting tall on the mat, soles of the feet together close to the body, hands holding the feet, knees raised",
   "knees lowered toward the floor, elbows gently pressing the inner thighs down, back still straight"
+ ],
+ "assisted_pullup_dip_machine": [
+  "assisted pull-up machine (tall frame, two high pull-up handles at the top, a padded knee platform on a lever that pushes up under the knees, weight stack at the back)",
+  "front three-quarter view",
+  "kneeling with both knees on the padded knee platform, both arms fully straight overhead gripping the high handles wider than the shoulders, body hanging long and straight",
+  "body pulled up until the chin is just above the handles, elbows bent and pointing down and slightly back, chest lifted, knees still on the platform which has risen with him"
+ ],
+ "back_extension": [
+  "45-degree back extension bench (angled frame, padded hip pad at the top, foot plate with a padded ankle roller at the bottom)",
+  "side view",
+  "feet on the foot plate with heels hooked under the ankle roller, front of the hips on the hip pad, torso bent forward at the hips and hanging down toward the floor, back flat, arms crossed over the chest",
+  "torso raised until his whole body forms one straight diagonal line from heels to head, arms still crossed over the chest, back not arched past straight"
+ ],
+ "cable_machine_biceps_curl": [
+  "cable station (tall upright column with a pulley at the very bottom, a cable running from it to a short straight bar, weight stack inside the column)",
+  "side view",
+  "standing upright facing the cable column about one step away, arms fully straight down holding the short bar in front of the thighs with palms facing forward, elbows touching his sides",
+  "bar curled up to shoulder height, forearms vertical, elbows still pinned to his sides, upper arms and torso not moving"
+ ],
+ "cable_triceps_pushdown": [
+  "cable station (tall upright column with a pulley at the very top, a cable running down from it to a short straight bar, weight stack inside the column)",
+  "side view",
+  "standing upright facing the cable column, elbows bent about 90 degrees and pinned to his sides, holding the bar at lower-chest height with palms facing down",
+  "both arms fully straightened down, bar pushed down to the front of the thighs, elbows still pinned to his sides, torso still upright"
+ ],
+ "calf_raise_machine": [
+  "standing calf raise machine (upright frame, two padded shoulder pads on a lever above, a low foot block step on the floor)",
+  "side view",
+  "standing straight under the shoulder pads, the balls of both feet on the edge of the foot block, heels dropped well below the block, legs straight",
+  "risen high onto his toes, heels lifted well above the block, legs still straight, the shoulder pads lifted up with him"
+ ],
+ "chest_press_machine": [
+  "seated chest press machine (seat, upright back pad, two horizontal handles at chest height on long lever arms, weight stack)",
+  "side view",
+  "sitting with his back flat against the back pad, hands gripping the handles beside the chest, elbows bent and pulled behind the torso",
+  "both arms pushed straight forward at chest height, elbows almost locked, the handles moved forward with his hands, back still flat against the pad"
+ ],
+ "dumbbell_rdl": [
+  "two dumbbells",
+  "side view",
+  "standing tall, feet hip-width, holding one dumbbell in each hand in front of the thighs, knees very slightly bent",
+  "hips pushed far back, torso hinged forward until almost parallel to the floor with a flat straight back, dumbbells hanging straight down close to the legs at mid-shin height, knees only slightly bent, head in line with the spine"
+ ],
+ "glute_kickback": [
+  "cable station (tall upright column with a pulley at the very bottom, a cable running to a strap around his right ankle)",
+  "side view",
+  "standing facing the cable column, both hands holding the column for balance, torso leaning slightly forward, the strap around his right ankle, right foot next to the left foot",
+  "right leg kicked straight back behind him about 30 degrees with the knee almost straight, cable pulled taut, torso and left standing leg not moving"
+ ],
+ "hip_abduction_machine": [
+  "seated hip abduction machine (seat, slightly reclined back pad, two foot rests, two padded leg pads resting on the OUTSIDE of his knees)",
+  "front view",
+  "sitting back against the pad, feet on the foot rests, knees close together, the outer side of each knee against a pad",
+  "both knees pushed far apart outward, legs forming a wide V, the two pads moved outward with the knees, back still against the pad"
+ ],
+ "hip_adduction_machine": [
+  "seated hip adduction machine (seat, slightly reclined back pad, two foot rests, two padded leg pads resting on the INSIDE of his knees)",
+  "front view",
+  "sitting back against the pad, feet on the foot rests, legs spread wide apart in a V, the inner side of each knee against a pad",
+  "both knees squeezed together in the middle, the two pads pressed together between the knees, back still against the pad"
+ ],
+ "incline_chest_press_machine": [
+  "incline chest press machine (seat with a back pad reclined at 45 degrees, two handles on lever arms that move up and forward)",
+  "side view",
+  "sitting reclined with his back on the incline pad, hands gripping the handles at upper-chest level, elbows bent and lower than the shoulders",
+  "both arms pushed up and forward diagonally until almost straight, handles above his face, back still on the pad"
+ ],
+ "leg_curl": [
+  "seated leg curl machine (seat, upright back pad, a padded thigh hold-down pad on top of the thighs, a padded roller lever behind the lower calves)",
+  "side view",
+  "sitting upright, legs extended almost straight out in front, the back of the lower calves resting on top of the roller, thighs held down by the thigh pad",
+  "knees bent to about 90 degrees, heels pulled down and back under the seat, the roller pushed down and back with the calves, thighs still under the pad"
+ ],
+ "leg_extension": [
+  "leg extension machine (seat, upright back pad, side handles, a padded roller lever in front of the lower shins)",
+  "side view",
+  "sitting upright, knees bent 90 degrees, lower legs hanging straight down, the roller resting on the front of the lower shins, hands on the side handles",
+  "both legs straightened fully forward until horizontal, the roller lifted up with the shins, back still against the pad"
+ ],
+ "leg_press": [
+  "45-degree leg press machine (reclined seat at the bottom, a large flat foot platform on long diagonal rails above, weight plates on the sled)",
+  "side view",
+  "lying back in the reclined seat, both feet flat on the platform shoulder-width apart, knees bent deeply toward the chest at about 90 degrees",
+  "legs pushed out almost straight, the platform moved up along the rails, knees not locked, back and hips still on the seat"
+ ],
+ "pec_deck_fly": [
+  "pec deck fly machine (seat, upright back pad, two vertical handles on two swinging arms)",
+  "front view",
+  "sitting with his back against the pad, both arms spread wide out to the sides at shoulder height with elbows slightly bent, hands holding the two handles",
+  "both arms swung together in front of the chest, the two handles almost touching each other, elbows still slightly bent, back still against the pad"
+ ],
+ "seated_cable_row": [
+  "seated cable row station (long low bench, an angled foot plate in front, a low pulley, a cable to a V-shaped handle)",
+  "side view",
+  "sitting on the bench, feet on the foot plate, knees slightly bent, both arms fully straight forward holding the V handle, torso upright",
+  "handle pulled into the belly, elbows driven back past the torso, chest up, torso still upright, shoulder blades squeezed together"
+ ],
+ "shoulder_press_machine": [
+  "seated shoulder press machine (seat, upright back pad, two handles on lever arms that move straight up beside the head)",
+  "front view",
+  "sitting with his back against the pad, hands holding the handles just above shoulder height, elbows bent and pointing down and slightly out",
+  "both arms pressed straight up overhead, handles high above the head, elbows almost locked, back still against the pad"
+ ],
+ "smith_machine_squat": [
+  "Smith machine (two tall vertical rails, a barbell fixed between the rails, weight plates on both bar ends)",
+  "front three-quarter view",
+  "standing upright under the barbell which rests across his upper back, both hands holding the bar, feet shoulder-width apart",
+  "squatting down until the thighs are parallel to the floor, the barbell lowered along the rails with him, back straight, chest up, knees over the toes"
  ]
 }
