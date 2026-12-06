@@ -33,4 +33,7 @@
 | plank.jpg | Jaykayfit | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Plank.jpg |
 | hanging_leg_raise.jpg | Alexandr Varlamov | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Alexandr_Varlamov_,Italia.jpg |
 | cable_woodchop.jpg | KeepActive Australia from Melbourne, VIC, Australia | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Functional_Trainer_Exercise_Machine_at_Gym.jpg |
-| glute_bridge.jpg | Everkinetic | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Bridge-2.png |
+
+## 동작 그림 (img/anim/)
+
+`<id>-1.webp`(시작 자세)·`<id>-2.webp`(끝 자세) 20종목. Everkinetic, CC BY-SA 4.0, https://github.com/everkinetic/data — 두 장을 겹쳐 맞추고 800×600 흰 바탕에 맞춤(`python/make_anim.py`).
