@@ -1,0 +1,114 @@
+"""Gemini 3칸(시작·중간·끝, 팔 돌리기는 4칸) 그림을 img/anim/<id>-1..n.webp 로 변환함. 주동근 연한 빨강은 살림.
+
+입력: result/gemini_anim3/<id>-tri.png (한 장 안에 칸이 가로로 나란히)
+칸마다 위치가 조금씩 어긋나므로 1번 칸 기준으로 선 겹침을 맞춘 뒤 같은 크기로 함께 자름.
+
+사용: python make_anim3.py [id ...]
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+from anim3_prompt import P, panels
+from make_anim import OUT, ROOT, align
+
+SRC = ROOT / "result" / "gemini_anim3"
+RED = np.array([244, 160, 160], np.float32) / 255  # 프롬프트에 준 색
+
+
+def load(p: Path) -> tuple[np.ndarray, np.ndarray]:
+    """(선 진하기, 빨강 세기) 두 배열. 둘 다 0~1. 오른쪽 아래 Gemini 별표는 지움."""
+    im = Image.open(p).convert("RGB")
+    if im.width > 2040:
+        im = im.resize((2040, round(im.height * 2040 / im.width)), Image.LANCZOS)
+    x = np.asarray(im, np.float32) / 255
+    r, g, b = x[..., 0], x[..., 1], x[..., 2]
+    red = np.clip((r - (g + b) / 2 - 0.08) / 0.25, 0, 1) * (r > 0.55)
+    ink = 1 - (0.299 * r + 0.587 * g + 0.114 * b)
+    ink[red > 0.05] = np.clip(1 - g[red > 0.05] / 0.63, 0, 1)  # 빨강 위의 검은 선은 살리고 빨강 자체는 선으로 안 봄
+    ink[ink < 0.25] = 0
+    h, w = ink.shape
+    ink[int(h * 0.9):, int(w * 0.94):] = 0
+    red[int(h * 0.9):, int(w * 0.94):] = 0
+    return ink, red
+
+
+def split(ink: np.ndarray, red: np.ndarray, n: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """n 칸으로 똑같이 나눔. 칸 경계를 넘는 덩어리는 더 많이 걸친 칸에만 남김."""
+    h, w = ink.shape
+    cw = w // n
+    lab, _ = ndimage.label((ink > 0) | (red > 0.05))
+    owner = {}
+    for k in range(1, n):
+        for c in np.unique(lab[:, k * cw - 1:k * cw + 1]):
+            if c and c not in owner:
+                cols = np.nonzero(lab == c)[1] // cw
+                owner[c] = np.bincount(cols, minlength=n).argmax()
+    out = []
+    for i in range(n):
+        a, r, L = ink[:, i * cw:(i + 1) * cw].copy(), red[:, i * cw:(i + 1) * cw].copy(), lab[:, i * cw:(i + 1) * cw]
+        for c, o in owner.items():
+            if o != i:
+                m = L == c
+                a[m] = 0; r[m] = 0
+        out.append((a, r))
+    return out
+
+
+def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 800, h: int = 600, pad: float = 0.06) -> list[Image.Image]:
+    """1번 칸 기준으로 나머지를 맞추고 함께 잘라 w×h 흰 캔버스 가운데에 같은 배율로 넣음."""
+    base = frames[0][0]
+    offs = [(0, 0)]
+    for a, _ in frames[1:]:
+        if fixed:
+            offs.append((0, 0))
+        else:
+            _, dy, dx = align(base, a, False, False)
+            offs.append((dy, dx))
+    y0 = min(o[0] for o in offs); x0 = min(o[1] for o in offs)
+    H = max(o[0] + f[0].shape[0] for o, f in zip(offs, frames)) - y0
+    W = max(o[1] + f[0].shape[1] for o, f in zip(offs, frames)) - x0
+    cv = np.zeros((len(frames), 2, H, W), np.float32)
+    for i, ((a, r), (dy, dx)) in enumerate(zip(frames, offs)):
+        cv[i, 0, dy - y0:dy - y0 + a.shape[0], dx - x0:dx - x0 + a.shape[1]] = a
+        cv[i, 1, dy - y0:dy - y0 + a.shape[0], dx - x0:dx - x0 + a.shape[1]] = r
+    ys, xs = np.nonzero(cv[:, 0].max(0) > 0.25)
+    cv = cv[:, :, ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    s = min(w * (1 - 2 * pad) / cv.shape[3], h * (1 - 2 * pad) / cv.shape[2])
+    out = []
+    for a, r in cv:
+        rgb = (1 - r[..., None] * (1 - RED)) * (1 - a[..., None])
+        g = Image.fromarray((rgb * 255).clip(0, 255).astype(np.uint8), "RGB")
+        g = g.resize((round(g.width * s), round(g.height * s)), Image.LANCZOS)
+        c = Image.new("RGB", (w, h), "white")
+        c.paste(g, ((w - g.width) // 2, (h - g.height) // 2))
+        out.append(c)
+    return out
+
+
+def convert(i: str) -> int:
+    """한 종목 변환. 저장한 장 수를 돌려줌."""
+    n = panels(i)
+    frames = split(*load(SRC / f"{i}-tri.png"), n)
+    eq = P[i][0]
+    free = not eq or "band" in eq or "dumbbell" in eq  # 고정된 물체가 없는 동작은 칸 좌표 그대로
+    ims = compose(frames, fixed=free)
+    for old in OUT.glob(f"{i}-[0-9].webp"):
+        old.unlink()
+    for k, im in enumerate(ims, 1):
+        im.save(OUT / f"{i}-{k}.webp", quality=82, method=6)
+    return len(ims)
+
+
+if __name__ == "__main__":
+    t = np.zeros((10, 60), np.float32); z = np.zeros_like(t)
+    t[2:8, 2:10] = t[2:8, 22:30] = t[2:8, 42:50] = 1
+    t[5, 15:23] = 1  # 1번 칸 물체가 경계를 넘음 → 2번 칸에서 지워짐(2번 칸 덩어리와 붙어 있으면 2번 칸 소유)
+    parts = split(t, z, 3)
+    assert len(parts) == 3 and parts[2][0].sum() == 48 and parts[0][0].sum() == 48 and parts[1][0].sum() == 48 + 2
+    ids = sys.argv[1:] or sorted(p.name[:-8] for p in SRC.glob("*-tri.png"))
+    for i in ids:
+        print(i, convert(i))
