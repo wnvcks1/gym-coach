@@ -353,7 +353,7 @@ def apply_photos(html: str) -> str:
     img = {f.stem: "" if f.stem in ai else f"{cred[f.stem]['a']} · {cred[f.stem]['l']}" for f in (root / "img").glob("*.jpg")}
     anim = sorted(f.name[:-7] for f in (root / "img" / "anim").glob("*-1.webp"))  # make_anim.py·make_gemini_anim.py 결과
     anim_n = {i: len(list((root / "img" / "anim").glob(i + "-[0-9].webp"))) for i in anim}
-    anim_ai = sorted({f.name.rsplit("-", 1)[0] for f in (root / "result" / "gemini_anim").glob("*.png")})  # 출처 표기 없음
+    anim_ai = sorted({f.name.rsplit("-", 1)[0] for d in ("gemini_anim", "gemini_anim3") for f in (root / "result" / d).glob("*.png")})  # 출처 표기 없음
     reps = [
         ("function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }",
          "const IMG = " + json.dumps(img, ensure_ascii=False) + ";\n"
