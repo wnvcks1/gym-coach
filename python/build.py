@@ -128,8 +128,7 @@ PATCHES = [
     ("  say(text, opt = {}) {\n    const rate = Store.profile.rate || 1;",
      "  say(text, opt = {}) {\n    if (opt.flush) Clips.stop();\n    if (Clips.play(text, opt)) { if (opt.flush) try { this.synth?.cancel(); } catch (_) {} return; }\n    const rate = Store.profile.rate || 1;"),
     ("  stop() { try { this.synth?.cancel(); }", "  stop() { Clips.stop(); try { this.synth?.cancel(); }"),
-    # 종료 버튼: 완료 화면 없이 기록만 저장하고 바로 처음 화면으로
-    ("  finishSession();\n});", "  finishSession(); show('home'); renderHome();\n});"),
+    # 종료 버튼: 기록 저장 후 완료 화면(총 운동 시간)을 보여줌 — 12/9 '몇 분 했는지 안 보임' 지적으로 바로 처음 화면 가던 것 되돌림
     # 녹음 없는 문장을 폰 목소리로 읽을 땐 앞 녹음을 끊음(두 목소리 겹침 방지)
     ("    const rate = Store.profile.rate || 1;\n    if (this.synth && (this.ko || !this.tts)) {",
      "    Clips.stop();\n    const rate = Store.profile.rate || 1;\n    if (this.synth && (this.ko || !this.tts)) {"),
@@ -163,6 +162,113 @@ PATCHES = [
 ]
 
 
+CSS_ADD = """.setchips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.setchips button{min-width:76px;min-height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--mute);font-weight:700;font-size:16px}
+.setchips button.done{background:color-mix(in srgb,var(--work) 22%,var(--panel));color:var(--fg);border-color:transparent}
+.setchips button.cur{border-color:var(--work);color:var(--work);background:var(--panel2)}
+.tot{width:min(80vw,360px);height:10px;border-radius:5px;background:var(--panel2);overflow:hidden;flex:none}
+.tot>i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+#stageName{font-size:15px;color:var(--fg);letter-spacing:0}
+#doneSum{font-size:24px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:30;display:flex;align-items:flex-end}
+.sheet>.card{width:100%;max-height:85vh;overflow-y:auto;border-radius:18px 18px 0 0}
+.ord{display:flex;gap:10px;padding:9px 8px;font-size:17px;color:#ff6a13;font-weight:700;border-radius:10px}
+.ord.done{color:#59636d;font-weight:400;text-decoration:line-through}
+.ord.cur{background:var(--panel2);color:var(--work)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal span{padding:6px 0;border-radius:10px;font-size:16px;min-height:50px}
+.cal .h{color:var(--mute);font-size:12px;min-height:0;padding:0}
+.cal .on{background:var(--work);color:var(--work-ink);font-weight:700}
+.cal .today{outline:2px solid var(--rest)}
+.cal small{display:block;font-size:11px}
+"""
+
+HTML_ADD = """<section class="screen scroll" id="calendar" hidden>
+    <div class="row"><h2 class="grow">운동 달력</h2><button class="btn small ghost" data-back>닫기</button></div>
+    <div class="row"><button class="btn small ghost" id="calPrev" aria-label="이전 달">◀</button><h3 class="grow" id="calTitle" style="text-align:center"></h3><button class="btn small ghost" id="calNext" aria-label="다음 달">▶</button></div>
+    <div class="cal" id="calGrid"></div>
+    <p class="mute" id="calSum"></p>
+    <div class="list" id="calList"></div>
+  </section>
+</div>
+<div class="sheet" id="orderSheet" hidden><div class="card"><div class="row"><h3 class="grow">오늘 순서</h3><button class="btn small ghost" id="orderClose">닫기</button></div><div id="orderList"></div></div></div>
+<div class="toast" id="toast" hidden></div>"""
+
+# 12/9 헬스장 메모 반영 (python/extra.js 와 짝)
+PATCHES2 = [
+    ("@media (prefers-reduced-motion:reduce)", CSS_ADD + "@media (prefers-reduced-motion:reduce)"),
+    ("</div>\n<div class=\"toast\" id=\"toast\" hidden></div>", HTML_ADD),
+    ('<button class="btn small ghost" id="openHistory">기록</button>',
+     '<button class="btn small ghost" id="openHistory">기록</button>\n      <button class="btn small ghost" id="openCal">달력</button>'),
+    ('<span class="mute num grow" id="stepPos" style="font-size:18px">1 / 12</span>',
+     '<button class="mute num grow" id="stepPos" style="font-size:18px;text-align:left;min-height:44px;text-decoration:underline dotted" aria-label="오늘 순서 보기">1 / 12</button>'),
+    ('<b id="fSets">3</b><span>세트</span>', '<b id="fSets">3</b><span id="fSetsL">세트</span>'),
+    ('<div class="fact"><b id="fTime">', '<div class="fact" id="fTimeBox"><b id="fTime">'),
+    ('<p class="mute" id="kgNote" style="font-size:14px"></p>', '<p class="mute" id="kgNote" style="font-size:14px"></p>\n      <div class="setchips" id="introSets"></div>'),
+    ('<svg class="anim" id="stageAnim"', '<p class="label" id="stageName"></p><div class="tot"><i id="totFill"></i></div>\n      <svg class="anim" id="stageAnim"'),
+    ('<div class="dots" id="setDots"></div>', '<div class="setchips" id="setDots"></div>'),
+    ("['home', 'session', 'machines', 'editor', 'history']", "['home', 'session', 'machines', 'editor', 'history', 'calendar']"),
+    # 동적 스트레칭 박자 2초 → STR_REP(2.6초)
+    ("const one = st.mode === 'hold' ? st.n : st.n * 2;", "const one = st.mode === 'hold' ? st.n : st.n * STR_REP;"),
+    ("else if (st.kind === 'stretch') S.dur = (st.mode === 'hold' ? st.n : st.n * 2) * 1000;", "else if (st.kind === 'stretch') S.dur = (st.mode === 'hold' ? st.n : st.n * STR_REP) * 1000;"),
+    ("const rs = st.kind === 'lift' ? repSec(exDef(st.id)) * 1000 : 2000;", "const rs = st.kind === 'lift' ? repSec(exDef(st.id)) * 1000 : STR_REP * 1000;"),
+    ("      } else ekPose(frac < 0.5 ? frac * 2 : 2 - frac * 2);", "      } else ekPose(CYC.has(st.id) ? frac : frac < 0.5 ? frac * 2 : 2 - frac * 2);"),
+    # 유산소: 속도·경사·분을 칸에 그대로, '분 소요' 칸은 숨김
+    ("steps.push({ kind: 'cardio', id: c.id, phase, name: d.name, min: c.min, note: c.note, sets: 1 });",
+     "steps.push({ kind: 'cardio', id: c.id, phase, name: d.name, min: c.min, note: c.note, sets: 1, speed: c.speed, incline: c.incline });"),
+    ("speech = st.name + ' ' + st.min + '분. ' + (st.note || '')",
+     "speech = st.name + (st.speed ? ', 속도 ' + st.speed + ', 경사 ' + st.incline + '퍼센트로 ' : ' ') + st.min + '분. ' + (st.note || '')"),
+    ("""      $('fKg').textContent = st.min; $('fKgL').textContent = '분';
+      $('fReps').textContent = '-'; $('fRepsL').textContent = '회'; $('fSets').textContent = '1';""",
+     """      const c = st.speed ? [[st.speed.toFixed(1), 'km/h 속도'], [st.incline + '%', '경사'], [st.min, '분']] : [[st.min, '분'], ['-', ''], ['-', '']];
+      $('fKg').textContent = c[0][0]; $('fKgL').textContent = c[0][1];
+      $('fReps').textContent = c[1][0]; $('fRepsL').textContent = c[1][1];
+      $('fSets').textContent = c[2][0]; $('fSetsL').textContent = c[2][1];"""),
+    ("    if (st.kind === 'lift') {\n      const w = workKg(st.id);\n      $('fKg')",
+     "    $('fSetsL').textContent = '세트';\n    if (st.kind === 'lift') {\n      const w = workKg(st.id);\n      $('fKg')"),
+    ("    $('fTime').textContent = Math.max(1, Math.round(stepSec(st) / 60));",
+     "    $('fTime').textContent = Math.max(1, Math.round(stepSec(st) / 60));\n    $('fTimeBox').hidden = st.kind === 'cardio';\n    $('fTimeBox').parentElement.style.gridTemplateColumns = st.kind === 'cardio' ? 'repeat(3,minmax(0,1fr))' : '';"),
+    ("$('kgNote').textContent = w.how +", "$('kgNote').textContent = (machineOf(st.id).memo ? machineOf(st.id).memo + ' · ' : '') + w.how +"),
+    ("st.kind === 'cardio' ? (st.note || '') : (st.mode === 'hold'", "st.kind === 'cardio' ? cardioLine(st) : (st.mode === 'hold'"),
+    ("else if (st.kind === 'cardio') s.textContent = st.min + '분 · ' + (st.note || '');", "else if (st.kind === 'cardio') s.textContent = cardioLine(st) + ' · ' + (st.note || '');"),
+    # 세트 칩 + 전체 진행
+    ("""  const dots = $('setDots'); dots.textContent = '';
+  for (let k = 1; k <= st.sets; k++) {
+    const i = document.createElement('i');
+    i.className = k < S.set || (k === S.set && S.mode === 'rest') ? 'on' : k === S.set ? 'cur' : '';
+    dots.appendChild(i);
+  }""", """  setChips($('setDots'), st);
+  const pct = totalPct();
+  $('stageName').textContent = st.name + ' · 전체 ' + pct + '%';
+  $('totFill').style.width = pct + '%';"""),
+    ("    main.textContent = '시작'; main.className = 'btn big go';\n    prev.textContent = '이전'; skip.textContent = '다음';",
+     "    setChips($('introSets'), st);\n    main.textContent = '시작'; main.className = 'btn big go';\n    prev.textContent = '이전'; skip.textContent = '다음';"),
+    # 이전·다음: 세트 안에서만 한 칸씩(처음 세트로 돌아가거나 다른 운동으로 넘어가지 않게)
+    ("""  S.pausedAt = 0;
+  if (S.mode === 'intro') { if (S.i > 0) S.i--; }
+  enterIntro();""", """  S.pausedAt = 0;
+  if (S.mode === 'intro') { if (S.i > 0) S.i--; enterIntro(); return; }
+  if (S.set > 1) { S.set--; enterReady(); return; }
+  enterIntro();"""),
+    ("  if (S.mode === 'work' || S.mode === 'ready') { if (st.kind === 'lift') { finishStep(); return; } }",
+     "  if (S.mode === 'ready' && S.set < st.sets) { S.set++; enterReady(); return; }\n  if (S.mode === 'work' || S.mode === 'ready') { if (st.kind === 'lift') { finishStep(); return; } }"),
+    ("""  prev.textContent = S.mode === 'rest' ? '+30초' : '이전';
+  skip.textContent = S.mode === 'rest' ? '휴식 끝' : '다음';""",
+     """  prev.textContent = S.mode === 'rest' ? '+30초' : S.set > 1 ? '이전 세트' : '처음 안내';
+  skip.textContent = S.mode === 'rest' ? '휴식 끝' : S.set < st.sets ? (S.mode === 'work' ? '세트 끝' : '다음 세트') : '운동 끝';"""),
+    ("$('doneSum').textContent = dayLabel(S.day) + ' · ' + Math.round((e.secs || 0) / 60) + '분 · 다음은 ' + dayLabel(curDayKey());",
+     "$('doneSum').textContent = '총 ' + Math.round((e.secs || 0) / 60) + '분 운동 · ' + dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());"),
+    # 12/9 무게·메모 한 번 반영 (db 경로 포함)
+    ("if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }",
+     "if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }\n    if (!this.profile.n1209) { notes1209(this.profile); this.cacheLocal(); }"),
+    ("      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n",
+     "      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n      if (!this.profile.n1209) notes1209(this.profile);\n"),
+    ("  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n}", "  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n  Bg.ask();\n}"),
+    ("/* ---------- 부팅 ---------- */", "@@EXTRA@@/* ---------- 부팅 ---------- */"),
+    ("Store.init().then(() => { if (!S.active) renderHome(); });", "Bg.restore();\nStore.init().then(() => { if (!S.active) renderHome(); });"),
+]
+
+
 def build(src: Path) -> str:
     """원본 HTML 에 패치를 적용함.
 
@@ -173,25 +279,27 @@ def build(src: Path) -> str:
         패치된 HTML
     """
     html = src.read_text(encoding="utf-8")
-    for old, new in PATCHES:
+    for old, new in PATCHES + PATCHES2:
         if html.count(old) != 1:
             raise SystemExit(f"패치 위치를 정확히 1곳에서 못 찾음: {old[:60]!r}")
         html = html.replace(old, new)
+    html = html.replace("@@EXTRA@@", (Path(__file__).parent / "extra.js").read_text(encoding="utf-8") + "\n")
     return apply_photos(apply_breathing(html))
 
 
 ANIM_JS = """/**
- * 동작 그림 2장(시작·끝 자세)을 겹쳐 넣음. loop 면 CSS 로 계속 오가고, 아니면 ekPose 가 박자에 맞춤.
+ * 동작 그림 n장(시작·중간·끝)을 겹쳐 넣음. loop 면 계속 오가고(ANIM_LOOP), 아니면 ekPose 가 박자에 맞춤.
  * @param {HTMLElement} box
  * @param {string} id
  * @param {boolean} loop
  */
 function fillAnim(box, id, loop) {
-  box.textContent = ''; box.classList.add('ek');
-  for (const n of [1, 2]) {
+  box.textContent = ''; box.classList.add('ek'); box.dataset.id = id;
+  if (loop) box.dataset.loop = '1'; else delete box.dataset.loop;
+  for (let n = 1; n <= (ANIM_N[id] || 2); n++) {
     const i = document.createElement('img');
     i.alt = n === 1 ? '동작 그림' : ''; i.src = 'img/anim/' + id + '-' + n + '.webp';
-    if (n === 2) i.className = 'ek2' + (loop ? ' loop' : '');
+    if (n > 1) i.className = 'ek2';
     box.appendChild(i);
   }
   if (loop && !ANIM_AI.has(id)) {
@@ -202,10 +310,30 @@ function fillAnim(box, id, loop) {
   }
 }
 /**
- * 세트 중 그림 자세. 0=시작 자세, 1=끝 자세.
+ * 그림 자세. 0=시작, 1=끝(사이 값은 중간 그림을 거쳐 감). 원 동작(CYC)은 1 에서 다시 시작 자세로 이어짐.
  * @param {number} f
+ * @param {HTMLElement} [box]
  */
-function ekPose(f) { const b = document.querySelector('#stageEk .ek2'); if (b) b.style.opacity = Math.max(0, Math.min(1, f)).toFixed(2); }
+function ekPose(f, box) {
+  box = box || document.getElementById('stageEk');
+  const top = box ? [...box.querySelectorAll('.ek2')] : [];
+  if (!top.length) return;
+  const n = top.length + 1, cyc = CYC.has(box.dataset.id);
+  f = Math.max(0, Math.min(1, f));
+  const p = cyc ? (f % 1) * n : f * (n - 1), back = cyc && p > n - 1 ? n - p : 1;
+  top.forEach((im, k) => { im.style.opacity = (Math.max(0, Math.min(1, p - k)) * back).toFixed(2); });
+}
+const CYC = new Set(['arm_circles']);
+// 안내 화면 그림 반복: 시작에서 잠깐 멈춤 → 끝까지 → 멈춤 → 되돌아옴 (원 동작은 한 방향으로 계속)
+setInterval(() => {
+  document.querySelectorAll('.ek[data-loop]').forEach((b) => {
+    if (!b.offsetParent) return;
+    const n = b.querySelectorAll('img').length, cyc = CYC.has(b.dataset.id);
+    const T = cyc ? 4000 : 1800 * (n - 1) + 1800, t = (Date.now() % T) / T;
+    const e = (x) => x * x * (3 - 2 * x);
+    ekPose(cyc ? t : t < 0.12 ? 0 : t < 0.47 ? e((t - 0.12) / 0.35) : t < 0.6 ? 1 : t < 0.95 ? 1 - e((t - 0.6) / 0.35) : 0, b);
+  });
+}, 50);
 """
 
 
@@ -224,12 +352,14 @@ def apply_photos(html: str) -> str:
     ai = {f.stem for f in (root / "result" / "gemini").glob("*.png")}
     img = {f.stem: "" if f.stem in ai else f"{cred[f.stem]['a']} · {cred[f.stem]['l']}" for f in (root / "img").glob("*.jpg")}
     anim = sorted(f.name[:-7] for f in (root / "img" / "anim").glob("*-1.webp"))  # make_anim.py·make_gemini_anim.py 결과
+    anim_n = {i: len(list((root / "img" / "anim").glob(i + "-[0-9].webp"))) for i in anim}
     anim_ai = sorted({f.name.rsplit("-", 1)[0] for f in (root / "result" / "gemini_anim").glob("*.png")})  # 출처 표기 없음
     reps = [
         ("function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }",
          "const IMG = " + json.dumps(img, ensure_ascii=False) + ";\n"
          "const ANIM = new Set(" + json.dumps(anim) + ");\n"
-         "const ANIM_AI = new Set(" + json.dumps(anim_ai) + ");\n" + ANIM_JS +
+         "const ANIM_AI = new Set(" + json.dumps(anim_ai) + ");\n"
+         "const ANIM_N = " + json.dumps(anim_n) + ";\n" + ANIM_JS +
          "function machineOf(id) { const m = Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {};"
          " return m.photo || !(id in IMG) ? m : Object.assign({}, m, { photo: 'img:' + id }); }"),
         ("  if (assetId && assetId.startsWith('local:')) {",
@@ -273,6 +403,7 @@ def apply_breathing(html: str) -> str:
         s.setdefault("anim", STRETCH_ANIM.get(k))
         if k in STRETCH_CUE:
             s["cue"] = STRETCH_CUE[k]
+    apply_notes(lib)
     html = html[: m.start(1)] + json.dumps(lib, ensure_ascii=False) + html[m.end(1):]
     # 스트레칭 빈칸 채우기: 막대 인형 동작 13개를 ANIMS 끝에 추가
     anchor = "};\nconst SEG = "
@@ -282,11 +413,29 @@ def apply_breathing(html: str) -> str:
     return html.replace(anchor, extra + anchor)
 
 
+def apply_notes(lib: dict) -> None:
+    """2026-12-09 헬스장 메모 반영: 트레드밀 속도·경사 숫자로, 광배 스트레칭 방법 교체.
+
+    Args:
+        lib: LIB 딕셔너리(제자리 수정)
+    """
+    for day in lib["days"].values():
+        for c, sp, inc, note in ((day["warmup"]["cardio"], 6.0, 4, "대화하면서 걸을 수 있는 강도"),
+                                 (day["cardio"], 6.0, 10, "숨차지만 대화는 되는 강도")):
+            if c["id"] == "treadmill":
+                c.update(speed=sp, incline=inc, note=note)
+    # '광부 스트레칭이 뭔지 모르겠다' → 흰색 트위스트 기구(또는 아무 손잡이) 잡고 엉덩이 뒤로 빼는 방법으로
+    lib["stretches"]["lat_stretch"].update(
+        name="광배 스트레칭(손잡이 잡고 엉덩이 뒤로)", side=False, n=30,
+        cue="흰색 트위스트 기구 손잡이(없으면 아무 기둥·손잡이)를 가슴 높이에서 두 손으로 잡고 한 걸음 물러나세요. "
+            "팔을 쭉 편 채 엉덩이를 뒤로 빼며 상체를 숙이고, 머리는 두 팔 사이로. 겨드랑이 아래 옆구리가 늘어나면 30초 버팁니다.")
+
+
 # 바닥·벽 동작은 어디서 어떻게 하는지 먼저 말해 줌 (Chan: 기구가 안 보여 감이 안 옴)
 STRETCH_CUE = {
     "glute_bridge": "매트에 등을 대고 누워 무릎을 세우세요. 엉덩이를 들어 1초 멈추세요.",
     "figure_four_glute": "매트에 누워 한쪽 발목을 반대 무릎 위에 올리세요. 아래 다리를 가슴 쪽으로 당기세요.",
-    "thoracic_rotation": "매트에 옆으로 누워 무릎을 굽히세요. 위쪽 팔을 반대편으로 여세요.",
+    "thoracic_rotation": "매트에 옆으로 누워 무릎을 90도로 굽혀 붙이세요. 아래 팔은 바닥에 쭉 붙인 채, 위쪽 팔만 반대편 바닥까지 여세요. 시선은 손을 따라갑니다.",
     "pushup_plus": "매트에서 엎드려 팔을 펴세요. 무릎을 대도 됩니다. 끝에서 등을 한 번 더 미세요.",
     "butterfly_adductor": "매트에 앉아 발바닥을 서로 붙이세요. 무릎을 바닥 쪽으로 내리세요.",
     "scapular_wall_slide": "벽에 등과 팔꿈치를 붙이세요. 팔을 천천히 올렸다 내리세요.",

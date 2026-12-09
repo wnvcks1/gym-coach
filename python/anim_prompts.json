@@ -3,324 +3,392 @@
   "lat pulldown machine (padded seat, thigh pad, tall frame, cable from the top pulley to a long straight bar)",
   "front three-quarter view",
   "sitting with thighs locked under the thigh pad, both arms fully straight overhead gripping the long bar with a wide grip, hands clearly wider than the shoulders, torso upright and leaning back about 15 degrees",
-  "the bar pulled down to the top of the chest, elbows bent and pointing down toward the floor, chest lifted, same wide grip, torso still leaning back about 15 degrees"
+  "the bar pulled down to the top of the chest, elbows bent and pointing down toward the floor, chest lifted, same wide grip, torso still leaning back about 15 degrees",
+  "the large back muscles below the armpits (latissimus dorsi) on both sides of his back and torso"
  ],
  "lateral_raise_machine": [
   "seated lateral raise machine (seat, upright back pad, two padded lever arms whose pivots are level with the shoulders)",
   "front view",
   "sitting tall, arms hanging down at his sides with elbows slightly bent, the outer upper arms resting against the two pads",
-  "both arms raised straight out to the sides up to shoulder height, lifting the two pads, elbows slightly bent, shoulders kept down"
+  "both arms raised straight out to the sides up to shoulder height, lifting the two pads, elbows slightly bent, shoulders kept down",
+  "the side of both shoulders (lateral deltoids)"
  ],
  "seated_row_machine": [
   "seated row machine (seat, vertical chest pad, two handles in front, weight stack)",
   "side view",
   "sitting with his chest against the chest pad, both arms fully extended forward holding the handles",
-  "handles pulled back to the lower ribs, elbows driven behind the torso, shoulder blades squeezed together, chest still on the pad"
+  "handles pulled back to the lower ribs, elbows driven behind the torso, shoulder blades squeezed together, chest still on the pad",
+  "the middle and upper back between the shoulder blades and the lats"
  ],
  "rear_delt_fly_machine": [
   "reverse pec deck machine (seat, vertical chest pad, two vertical handles on two swinging arms)",
   "rear three-quarter view from behind and slightly to the side, we see his back, identical camera in both panels",
   "sitting facing the machine with his chest on the pad, both arms reaching straight FORWARD in front of him at shoulder height, the two hands holding the handles close together, almost touching, in front of the pad",
-  "both arms swept wide out to the sides at shoulder height so his arms and shoulders form a straight horizontal T line, elbows slightly bent, the handles moved back with his hands, chest still on the pad"
+  "both arms swept wide out to the sides at shoulder height so his arms and shoulders form a straight horizontal T line, elbows slightly bent, the handles moved back with his hands, chest still on the pad",
+  "the back of both shoulders (rear deltoids) and the upper back between the shoulder blades"
  ],
  "cable_face_pull": [
   "cable tower with the pulley set at face height and a rope attachment",
   "side view",
   "standing one step back from the tower, feet hip-width, both arms straight forward at face height holding the two rope ends, thumbs pointing back",
-  "rope pulled toward his face, hands beside his ears, elbows high and flared out to the sides, upper arms level with the shoulders"
+  "rope pulled toward his face, hands beside his ears, elbows high and flared out to the sides, upper arms level with the shoulders",
+  "the back of the shoulders (rear deltoids) and the upper back"
  ],
  "hip_thrust_machine": [
   "hip thrust machine (low padded back bench, padded lever across the hips, foot platform)",
   "side view",
   "upper back resting on the bench pad just below the shoulder blades, hips low near the floor, knees bent, feet flat on the platform, the padded lever across his hips",
-  "hips driven up until shoulders, hips and knees form a straight line parallel to the floor, shins vertical, the padded lever lifted with the hips"
+  "hips driven up until shoulders, hips and knees form a straight line parallel to the floor, shins vertical, the padded lever lifted with the hips",
+  "the buttocks (gluteus maximus)"
  ],
  "crunch_machine": [
-  "seated abdominal crunch machine (seat, back pad, handles at shoulder height on a lever arm, ankle rollers)",
-  "side view",
-  "sitting upright with his back on the pad, hands holding the handles beside his shoulders, ankles under the rollers",
-  "torso curled forward, ribs pulled toward the hips, chin tucked, elbows moving toward the knees, lever arm pulled down with the torso"
+  "seated abdominal crunch machine (a black weight-stack tower on one side, a padded seat, an upright back pad, a horizontal padded roller resting across the top of his chest just below the shoulders, attached to a lever arm with two upright handles that he holds beside his head, and two padded ankle rollers in front low near the floor)",
+  "strict side view (pure profile), he faces the RIGHT edge of the image in every panel",
+  "sitting upright with his back against the back pad, the padded roller across the top of his chest, hands holding the upright handles beside his head, both ankles hooked under the front ankle rollers",
+  "torso curled forward and down about 45 degrees, ribs pulled toward the hips, chin tucked, the padded roller and lever arm pushed down and forward with his chest, hips still on the seat, ankles still hooked",
+  "the front abdominal muscles (six-pack, rectus abdominis)"
  ],
  "plank": [
   "exercise mat",
   "side view",
   "kneeling on the mat with forearms on the mat, elbows directly under the shoulders, hips above the knees",
-  "full forearm plank: knees lifted, body in one straight line from head to heels, elbows under shoulders, toes on the mat"
+  "full forearm plank: knees lifted, body in one straight line from head to heels, elbows under shoulders, toes on the mat",
+  "the front abdominal muscles and the front of the shoulders"
  ],
  "hanging_leg_raise": [
   "captain's chair knee-raise station (tall frame, vertical back pad, two padded forearm rests with handles)",
   "side view",
   "forearms resting on the pads, hands on the handles, back against the pad, legs hanging straight down, feet off the floor",
-  "knees raised up to hip height with knees bent 90 degrees so the thighs are parallel to the floor, back still against the pad"
+  "knees raised up to hip height with knees bent 90 degrees so the thighs are parallel to the floor, back still against the pad",
+  "the lower front abdominal muscles and the front of the hips (hip flexors)"
  ],
  "cable_woodchop": [
   "cable tower with the pulley set high and a single handle",
   "front three-quarter view",
   "standing side-on to the tower with feet wide, both hands together holding the handle high above the shoulder nearest the tower, arms almost straight",
-  "torso and hips rotated away from the tower, handle pulled diagonally down across the body to outside the far knee, arms still almost straight, knees slightly bent"
+  "torso and hips rotated away from the tower, handle pulled diagonally down across the body to outside the far knee, arms still almost straight, knees slightly bent",
+  "the side abdominal muscles (obliques) along the waist"
  ],
  "hack_squat_machine": [
   "hack squat machine (two long parallel diagonal rails rising up and back from a large angled foot platform on the floor, a base frame, a sled with a back pad and two shoulder pads riding on the rails); EVERY machine part (rails, base frame, platform, sled, pads) is filled SOLID PURE BLACK like a silhouette, none of it is drawn as white outlines; the machine is drawn identically in both panels and only the sled moves",
   "strict side view (pure profile), he faces the RIGHT edge of the image in both panels",
   "standing tall in the machine, legs straight, back flat on the back pad, shoulders under the shoulder pads, feet on the foot platform, the sled high up on the rails",
-  "deep squat: knees bent to 90 degrees, thighs parallel to the foot platform, back still flat on the pad, the sled with the pads slid far DOWN the rails with him, so his head and shoulders are much lower than in the left panel (about one third of his height lower); his feet stay in exactly the same spot on the platform"
+  "deep squat: knees bent to 90 degrees, thighs parallel to the foot platform, back still flat on the pad, the sled with the pads slid far DOWN the rails with him, so his head and shoulders are much lower than in the left panel (about one third of his height lower); his feet stay in exactly the same spot on the platform",
+  "the front of the thighs (quadriceps) and the buttocks"
  ],
  "treadmill": [
   "treadmill (long running belt deck, side handrails, upright console at the front)",
   "strict side view (pure profile), he faces the RIGHT edge of the image in both panels",
   "walking on the belt at the widest point of a long stride: legs spread far apart like an upside-down V, one heel landing on the belt well in front of his body, the other foot far behind him pushing off with only the toes on the belt, arms swinging (one forward, one back), torso upright",
-  "the passing moment of the walk: both legs together directly under his hips, the standing leg straight with the whole foot flat on the belt, the other knee slightly bent with that foot just lifted a little off the belt right next to the standing ankle, both arms hanging close to his sides. The left panel shows legs wide apart, the right panel shows legs together under the body"
+  "the passing moment of the walk: both legs together directly under his hips, the standing leg straight with the whole foot flat on the belt, the other knee slightly bent with that foot just lifted a little off the belt right next to the standing ankle, both arms hanging close to his sides. The left panel shows legs wide apart, the right panel shows legs together under the body",
+  "the front of the thighs, the back of the thighs and the calves"
  ],
  "stationary_bike": [
   "upright stationary exercise bike (saddle, handlebar, a pedal crank, flywheel housing at the front)",
   "strict side view (pure profile), he faces the RIGHT edge of the image in both panels",
   "seated on the saddle leaning slightly forward, hands on the handlebar, the near (left) leg pushed down almost straight with its pedal at the very bottom of the crank circle, the far leg bent with its pedal at the top",
-  "pedals turned half a circle: the near (left) leg now bent HIGH with the knee raised close to the handlebar and its pedal at the very top of the crank circle, the far leg now almost straight down. The difference between the two panels must be big and obvious: one leg straight down versus the same leg folded high"
+  "pedals turned half a circle: the near (left) leg now bent HIGH with the knee raised close to the handlebar and its pedal at the very top of the crank circle, the far leg now almost straight down. The difference between the two panels must be big and obvious: one leg straight down versus the same leg folded high",
+  "the front of the thighs (quadriceps)"
  ],
  "stair_climber": [
   "stepmill stair climber (revolving staircase with side handrails)",
   "side view",
   "climbing upright, hands lightly on the handrails, near foot on a higher step with knee bent, far foot on a lower step",
-  "near leg pushed straight, far foot lifted up onto the next higher step with knee bent"
+  "near leg pushed straight, far foot lifted up onto the next higher step with knee bent",
+  "the buttocks and the front of the thighs"
  ],
  "elliptical": [
   "elliptical trainer (two long foot pedals, two tall moving handles, front console)",
   "side view",
   "standing upright on the pedals, near foot forward and far foot back, near hand pulling its handle back and far hand pushing forward",
-  "the opposite phase: near foot back and far foot forward, near hand pushing forward and far hand pulling back"
+  "the opposite phase: near foot back and far foot forward, near hand pushing forward and far hand pulling back",
+  "the front of the thighs and the buttocks"
  ],
  "rowing_machine": [
   "indoor rowing machine (fan flywheel at the front, long rail, sliding seat, foot stretchers, handle on a chain)",
   "side view",
   "the catch: knees bent up toward the chest with shins vertical, arms straight reaching forward to hold the handle, torso leaning slightly forward",
-  "the finish: legs straight, torso leaning slightly back, handle pulled to the lower ribs, elbows behind the body"
+  "the finish: legs straight, torso leaning slightly back, handle pulled to the lower ribs, elbows behind the body",
+  "the back muscles (lats) and the front of the thighs"
  ],
  "arm_circles": [
   null,
   "front view",
   "standing tall, feet hip-width, both arms straight out to the sides at shoulder height",
-  "both arms still straight but raised higher, about 30 degrees above shoulder height, as if drawing big circles"
+  "both arms still straight but raised higher, about 30 degrees above shoulder height, as if drawing big circles",
+  "both shoulders (deltoids)"
  ],
  "band_pull_apart": [
   "light resistance band",
   "front view",
   "standing tall, both arms straight forward at shoulder height holding the band with hands shoulder-width apart",
-  "arms swept straight out to the sides so the body forms a T, the band stretched across the front of the chest"
+  "arms swept straight out to the sides so the body forms a T, the band stretched across the front of the chest",
+  "the back of the shoulders and the upper back between the shoulder blades"
  ],
  "scapular_wall_slide": [
   "wall",
   "side view (the wall is behind his back)",
   "standing with his back, head and elbows against the wall, upper arms at shoulder height, elbows bent 90 degrees, forearms vertical (a W shape)",
-  "both arms slid up the wall overhead into a Y shape, arms almost straight, back and elbows still touching the wall"
+  "both arms slid up the wall overhead into a Y shape, arms almost straight, back and elbows still touching the wall",
+  "the upper back between the shoulder blades and the shoulders"
  ],
  "thoracic_rotation": [
   "exercise mat",
-  "view from above and slightly in front of him",
-  "lying on his side on the mat, hips and knees bent 90 degrees and stacked, both arms straight out in front at chest height, palms together",
-  "the top arm swept open in an arc to the other side, chest rotated toward the ceiling, top arm resting on the mat behind him, knees still stacked together"
+  "view from above and slightly in front of him, he lies on his LEFT side with his head on the LEFT of each panel",
+  "lying on his left side on the mat, head resting on a small pillow, hips and knees bent 90 degrees and stacked together, BOTH arms straight out in front at chest height lying flat ON the mat, palms together, the bottom arm resting completely on the mat",
+  "the top arm swept open in a big arc over his body to the other side, the top arm lying flat on the mat on the other side, chest turned to face the ceiling, head turned to follow the top hand, the bottom arm still lying flat on the mat in front, knees still stacked together and touching the mat",
+  "the chest (pectorals) and the front of the top shoulder being stretched"
  ],
  "leg_swing_front": [
   "wall",
   "side view",
   "standing beside the wall with one hand on it for balance, the outside leg swung forward up to hip height, leg straight, torso upright",
-  "the same leg swung back behind the body, leg straight, torso upright"
+  "the same leg swung back behind the body, leg straight, torso upright",
+  "the back of the swinging thigh (hamstrings) and the front of the hip"
  ],
  "leg_swing_side": [
   "vertical pole",
   "front view (he faces us, holding the pole in front of him with both hands)",
   "standing on the left leg, holding the pole, right leg swung out to the right side, leg straight",
-  "standing on the left leg, holding the pole, right leg swung across in front of the left leg to the left side"
+  "standing on the left leg, holding the pole, right leg swung across in front of the left leg to the left side",
+  "the inner thigh (adductors) and the outer hip of the swinging leg"
  ],
  "bodyweight_squat": [
   null,
   "side view",
   "standing tall, feet shoulder-width, arms straight forward at shoulder height",
-  "squatting with thighs parallel to the floor, knees over the toes, chest up, back straight, arms straight forward at shoulder height"
+  "squatting with thighs parallel to the floor, knees over the toes, chest up, back straight, arms straight forward at shoulder height",
+  "the front of the thighs (quadriceps) and the buttocks"
  ],
  "walking_lunge": [
   null,
   "side view",
   "standing tall with feet together and hands on hips",
-  "a long forward lunge: front knee bent 90 degrees directly above the ankle, back knee just above the floor, torso upright, hands on hips"
+  "a long forward lunge: front knee bent 90 degrees directly above the ankle, back knee just above the floor, torso upright, hands on hips",
+  "the front of the thighs and the buttocks"
  ],
  "ankle_rocks": [
   "wall",
   "side view",
   "standing in a split stance facing the wall, hands on the wall, front foot flat, front knee straight above the ankle",
-  "front knee pushed forward past the toes toward the wall with the front heel still flat on the floor"
+  "front knee pushed forward past the toes toward the wall with the front heel still flat on the floor",
+  "the calf of the front leg"
  ],
  "doorway_chest_stretch": [
   "door frame",
   "side view",
   "standing in the doorway, one forearm placed vertically on the door frame with the elbow at shoulder height",
-  "stepping forward through the doorway so the chest opens and stretches, forearm still on the frame, torso upright"
+  "stepping forward through the doorway so the chest opens and stretches, forearm still on the frame, torso upright",
+  "the chest (pectorals) on the stretched side"
  ],
  "cross_body_shoulder": [
   null,
   "front view",
   "standing tall, right arm straight forward at shoulder height",
-  "right arm pulled straight across the chest by the left hand holding it just above the elbow, shoulders kept down"
+  "right arm pulled straight across the chest by the left hand holding it just above the elbow, shoulders kept down",
+  "the back of the shoulder of the arm being pulled across"
  ],
  "lat_stretch": [
-  "vertical pole",
-  "side view",
-  "standing facing the pole, both hands holding it at chest height, arms straight, feet close to the pole",
-  "hips pushed far back and down, arms straight, torso and arms forming a long straight line, head between the arms, stretch along the side of the back"
+  "upright exercise stand (a white standing frame with a horizontal handlebar at chest height, drawn in solid black like the other equipment)",
+  "strict side view (pure profile), he faces the RIGHT edge of the image in every panel",
+  "standing upright about one long step away from the handlebar, both hands holding the handlebar at chest height, arms straight",
+  "hips pushed far back and down into a half squat, knees bent, both arms straight holding the bar, torso and arms forming a long straight line parallel to the floor, head between the arms, the sides of the back stretched long",
+  "the large back muscles below the armpits (latissimus dorsi) along the sides of the back"
  ],
  "overhead_triceps": [
   null,
   "front three-quarter view",
   "standing tall, right arm raised straight overhead",
-  "right elbow bent so the right hand reaches down behind the head between the shoulder blades, left hand on the right elbow gently pushing it back"
+  "right elbow bent so the right hand reaches down behind the head between the shoulder blades, left hand on the right elbow gently pushing it back",
+  "the back of the raised upper arm (triceps)"
  ],
  "upper_trap_stretch": [
   "stool",
   "front view",
   "sitting tall on a black stool, right hand holding the edge of the seat, head upright",
-  "head tilted toward the left shoulder, left hand resting on the right side of the head gently pulling, right hand still holding the seat"
+  "head tilted toward the left shoulder, left hand resting on the right side of the head gently pulling, right hand still holding the seat",
+  "the side of the neck and the top of the shoulder being stretched (upper trapezius)"
  ],
  "standing_quad": [
   "wall",
   "side view",
   "standing tall beside the wall with one hand on it for balance",
-  "the outside knee bent so the heel is pulled toward the buttock with the same-side hand holding the ankle, knees together, torso upright"
+  "the outside knee bent so the heel is pulled toward the buttock with the same-side hand holding the ankle, knees together, torso upright",
+  "the front of the thigh of the bent leg (quadriceps)"
  ],
  "seated_hamstring": [
   "exercise mat",
   "side view",
   "sitting on the mat with one leg straight forward and the other bent with its foot against the inner thigh, back straight, hands on the straight knee",
-  "hinging forward from the hips over the straight leg, back flat, hands reaching toward the ankle"
+  "hinging forward from the hips over the straight leg, back flat, hands reaching toward the ankle",
+  "the back of the straight leg's thigh (hamstrings)"
  ],
  "figure_four_glute": [
   "exercise mat",
   "side view",
   "lying on his back on the mat, both knees bent, feet flat, right ankle crossed over the left knee (figure four)",
-  "left foot lifted off the mat, both hands behind the left thigh pulling it toward the chest, right ankle still on the left knee, head on the mat"
+  "left foot lifted off the mat, both hands behind the left thigh pulling it toward the chest, right ankle still on the left knee, head on the mat",
+  "the buttock of the crossed leg"
  ],
  "kneeling_hip_flexor": [
   "exercise mat",
   "side view",
   "half-kneeling on the mat: right knee down, left foot forward with the knee bent 90 degrees, torso upright, hands on the front knee",
-  "hips shifted forward so the front knee moves over the toes, back hip stretched, torso upright, right arm raised straight overhead"
+  "hips shifted forward so the front knee moves over the toes, back hip stretched, torso upright, right arm raised straight overhead",
+  "the front of the hip of the back (kneeling) leg"
  ],
  "wall_calf": [
   "wall",
   "side view",
   "standing facing the wall with both hands on it at shoulder height, feet together under the hips",
-  "one leg stepped far back with the knee straight and the heel pressed flat on the floor, front knee bent, leaning toward the wall"
+  "one leg stepped far back with the knee straight and the heel pressed flat on the floor, front knee bent, leaning toward the wall",
+  "the calf of the straight back leg"
  ],
  "butterfly_adductor": [
   "exercise mat",
   "front view",
   "sitting tall on the mat, soles of the feet together close to the body, hands holding the feet, knees raised",
-  "knees lowered toward the floor, elbows gently pressing the inner thighs down, back still straight"
+  "knees lowered toward the floor, elbows gently pressing the inner thighs down, back still straight",
+  "the inner thighs (adductors)"
  ],
  "assisted_pullup_dip_machine": [
   "assisted pull-up machine (tall frame, two high pull-up handles at the top, a padded knee platform on a lever that pushes up under the knees, weight stack at the back)",
   "strict side view (pure profile), he faces the RIGHT edge of the image in both panels",
   "kneeling with both knees on the padded knee platform, both arms fully straight overhead gripping the high handles wider than the shoulders, body hanging long and straight",
-  "body pulled up until the chin is just above the handles, elbows bent and pointing down and slightly back, chest lifted, knees still on the platform which has risen with him"
+  "body pulled up until the chin is just above the handles, elbows bent and pointing down and slightly back, chest lifted, knees still on the platform which has risen with him",
+  "the large back muscles below the armpits (lats) and the biceps"
  ],
  "back_extension": [
   "45-degree back extension bench (angled frame, padded hip pad at the top, foot plate with a padded ankle roller at the bottom)",
   "strict side view (pure profile), he faces the RIGHT edge of the image in both panels",
   "feet on the foot plate with heels hooked under the ankle roller, front of the hips on the hip pad, upper body folded DOWN over the hip pad so the torso points almost straight down toward the floor, head low near the floor, back flat, arms crossed over the chest",
-  "torso raised until his whole body forms one straight diagonal line from heels to head, arms still crossed over the chest. The torso angle must differ by about 90 degrees between the panels"
+  "torso raised until his whole body forms one straight diagonal line from heels to head, arms still crossed over the chest. The torso angle must differ by about 90 degrees between the panels",
+  "the lower back muscles along the spine and the buttocks"
  ],
  "cable_machine_biceps_curl": [
   "cable station (tall upright column with a pulley at the very bottom, a cable running from that pulley to a short straight bar in his hands)",
   "strict side view (pure profile), he faces the RIGHT edge of the image in both panels, the cable column stands at the RIGHT side of each panel and he stands to its left facing it",
   "standing upright facing the cable column about one step away, arms fully straight down holding the short bar in front of the thighs with palms facing up/forward, elbows touching his sides, the cable running from the bottom pulley up to the bar",
-  "bar curled up to shoulder height, forearms vertical, elbows still pinned to his sides, the cable still clearly connected from the bottom pulley up to the bar"
+  "bar curled up to shoulder height, forearms vertical, elbows still pinned to his sides, the cable still clearly connected from the bottom pulley up to the bar",
+  "the front of both upper arms (biceps)"
  ],
  "cable_triceps_pushdown": [
   "cable station (tall upright column with a pulley at the very top, a cable running down from it to a short straight bar, weight stack inside the column)",
   "side view",
   "standing upright facing the cable column, elbows bent about 90 degrees and pinned to his sides, holding the bar at lower-chest height with palms facing down",
-  "both arms fully straightened down, bar pushed down to the front of the thighs, elbows still pinned to his sides, torso still upright"
+  "both arms fully straightened down, bar pushed down to the front of the thighs, elbows still pinned to his sides, torso still upright",
+  "the back of both upper arms (triceps)"
  ],
  "calf_raise_machine": [
   "standing calf raise machine (upright frame, two padded shoulder pads on a lever above, a high foot block step on the floor)",
   "strict side view (pure profile), he faces the RIGHT edge of the image in both panels",
   "standing straight under the shoulder pads, only the balls of both feet on the front edge of the block, heels hanging off the block and dropped clearly BELOW the block top so the toes point up, legs straight",
-  "risen as high as possible onto his toes, heels lifted far above the block, ankles fully extended, legs straight, the shoulder pads lifted up with him; his head is clearly higher than in the left panel"
+  "risen as high as possible onto his toes, heels lifted far above the block, ankles fully extended, legs straight, the shoulder pads lifted up with him; his head is clearly higher than in the left panel",
+  "both calves"
  ],
  "chest_press_machine": [
-  "seated chest press machine (seat, upright back pad, two horizontal handles at chest height on long lever arms, weight stack)",
+  "seated chest press machine (selectorized: a tall black weight-stack tower behind him, a tall upright back pad, a small seat, two long curved lever arms that come from behind the back pad on both sides and end in vertical handles beside his chest, the lever arms swing forward)",
   "side view",
-  "sitting with his back flat against the back pad, hands gripping the handles beside the chest, elbows bent and pulled behind the torso",
-  "both arms pushed straight forward at chest height, elbows almost locked, the handles moved forward with his hands, back still flat against the pad"
+  "sitting with his back flat against the tall back pad, hands gripping the vertical handles beside the chest, elbows bent and pulled back level with the torso",
+  "both arms pushed straight forward at chest height, elbows almost locked, the lever arms and handles moved forward with his hands, back still flat against the pad",
+  "the chest (pectorals) and the back of the upper arms (triceps)"
  ],
  "dumbbell_rdl": [
   "two dumbbells",
   "side view",
   "standing tall, feet hip-width, holding one dumbbell in each hand in front of the thighs, knees very slightly bent",
-  "hips pushed far back, torso hinged forward until almost parallel to the floor with a flat straight back, dumbbells hanging straight down close to the legs at mid-shin height, knees only slightly bent, head in line with the spine"
+  "hips pushed far back, torso hinged forward until almost parallel to the floor with a flat straight back, dumbbells hanging straight down close to the legs at mid-shin height, knees only slightly bent, head in line with the spine",
+  "the back of the thighs (hamstrings) and the buttocks"
  ],
  "glute_kickback": [
   "cable station (tall upright column with a pulley at the very bottom, a cable running to a strap around his right ankle)",
   "side view",
   "standing facing the cable column, both hands holding the column for balance, torso leaning slightly forward, the strap around his right ankle, right foot next to the left foot",
-  "right leg kicked straight back behind him about 30 degrees with the knee almost straight, cable pulled taut, torso and left standing leg not moving"
+  "right leg kicked straight back behind him about 30 degrees with the knee almost straight, cable pulled taut, torso and left standing leg not moving",
+  "the buttock of the kicking leg"
  ],
  "hip_abduction_machine": [
   "seated hip abduction machine (seat, slightly reclined back pad, two foot rests, two padded leg pads on the OUTSIDE of his knees)",
   "perfectly frontal, symmetrical view: the camera is exactly in front of him at chest height, the seat and back pad face the viewer squarely, identical camera in both panels (do NOT rotate the machine or the man to a three-quarter angle in either panel)",
   "sitting back against the pad facing the viewer, feet on the two foot rests, knees and feet close together in the middle, the outer side of each knee pressed by a black pad",
-  "both knees pushed far apart outward, legs forming a wide V, the two pads moved outward with the knees, back still against the pad"
+  "both knees pushed far apart outward, legs forming a wide V, the two pads moved outward with the knees, back still against the pad",
+  "the outer hips and the side of the buttocks (gluteus medius)"
  ],
  "hip_adduction_machine": [
   "seated hip adduction machine (seat, slightly reclined back pad, two foot rests, two padded leg pads resting on the INSIDE of his knees)",
   "front view",
   "sitting back against the pad, feet on the foot rests, legs spread wide apart in a V, the inner side of each knee against a pad",
-  "both knees squeezed together in the middle, the two pads pressed together between the knees, back still against the pad"
+  "both knees squeezed together in the middle, the two pads pressed together between the knees, back still against the pad",
+  "the inner thighs (adductors)"
  ],
  "incline_chest_press_machine": [
   "incline chest press machine (seat with a back pad reclined at 45 degrees, two handles on lever arms that move up and forward)",
   "side view",
   "sitting reclined with his back on the incline pad, hands gripping the handles at upper-chest level, elbows bent and lower than the shoulders",
-  "both arms pushed up and forward diagonally until almost straight, handles above his face, back still on the pad"
+  "both arms pushed up and forward diagonally until almost straight, handles above his face, back still on the pad",
+  "the upper chest and the front of the shoulders"
  ],
  "leg_curl": [
   "seated leg curl machine (seat, upright back pad, a padded thigh hold-down pad on top of the thighs, a padded roller lever behind the lower calves)",
   "side view",
   "sitting upright, legs extended almost straight out in front, the back of the lower calves resting on top of the roller, thighs held down by the thigh pad",
-  "knees bent to about 90 degrees, heels pulled down and back under the seat, the roller pushed down and back with the calves, thighs still under the pad"
+  "knees bent to about 90 degrees, heels pulled down and back under the seat, the roller pushed down and back with the calves, thighs still under the pad",
+  "the back of both thighs (hamstrings)"
  ],
  "leg_extension": [
   "leg extension machine (seat, upright back pad, side handles, a padded roller lever in front of the lower shins)",
   "side view",
   "sitting upright, knees bent 90 degrees, lower legs hanging straight down, the roller resting on the front of the lower shins, hands on the side handles",
-  "both legs straightened fully forward until horizontal, the roller lifted up with the shins, back still against the pad"
+  "both legs straightened fully forward until horizontal, the roller lifted up with the shins, back still against the pad",
+  "the front of both thighs (quadriceps)"
  ],
  "leg_press": [
   "45-degree leg press machine (reclined seat at the bottom, a large flat foot platform on long diagonal rails above, weight plates on the sled)",
   "side view",
   "lying back in the reclined seat, both feet flat on the platform shoulder-width apart, knees bent deeply toward the chest at about 90 degrees",
-  "legs pushed out almost straight, the platform moved up along the rails, knees not locked, back and hips still on the seat"
+  "legs pushed out almost straight, the platform moved up along the rails, knees not locked, back and hips still on the seat",
+  "the front of the thighs (quadriceps) and the buttocks"
  ],
  "pec_deck_fly": [
   "pec deck fly machine (seat, upright back pad, two vertical handles on two swinging arms)",
   "front view",
   "sitting with his back against the pad, both arms spread wide out to the sides at shoulder height with elbows slightly bent, hands holding the two handles",
-  "both arms swung together in front of the chest, the two handles almost touching each other, elbows still slightly bent, back still against the pad"
+  "both arms swung together in front of the chest, the two handles almost touching each other, elbows still slightly bent, back still against the pad",
+  "the chest (pectorals)"
  ],
  "seated_cable_row": [
   "seated cable row station (long low bench, an angled foot plate in front, a low pulley, a cable to a V-shaped handle)",
   "side view",
   "sitting on the bench, feet on the foot plate, knees slightly bent, both arms fully straight forward holding the V handle, torso upright",
-  "handle pulled into the belly, elbows driven back past the torso, chest up, torso still upright, shoulder blades squeezed together"
+  "handle pulled into the belly, elbows driven back past the torso, chest up, torso still upright, shoulder blades squeezed together",
+  "the middle back between the shoulder blades and the lats"
  ],
  "shoulder_press_machine": [
   "seated shoulder press machine (seat, upright back pad, two handles on lever arms that move straight up beside the head)",
   "front view",
   "sitting with his back against the pad, hands holding the handles just above shoulder height, elbows bent and pointing down and slightly out",
-  "both arms pressed straight up overhead, handles high above the head, elbows almost locked, back still against the pad"
+  "both arms pressed straight up overhead, handles high above the head, elbows almost locked, back still against the pad",
+  "both shoulders (deltoids) and the back of the upper arms"
  ],
  "smith_machine_squat": [
   "Smith machine (two tall vertical rails, a barbell fixed between the rails, weight plates on both bar ends)",
   "front three-quarter view",
   "standing upright under the barbell which rests across his upper back, both hands holding the bar, feet shoulder-width apart",
-  "squatting down until the thighs are parallel to the floor, the barbell lowered along the rails with him, back straight, chest up, knees over the toes"
+  "squatting down until the thighs are parallel to the floor, the barbell lowered along the rails with him, back straight, chest up, knees over the toes",
+  "the front of the thighs (quadriceps) and the buttocks"
+ ],
+ "glute_bridge": [
+  "exercise mat",
+  "strict side view (pure profile), his head is at the LEFT and his feet at the RIGHT in every panel",
+  "lying on his back on the mat, knees bent with feet flat on the mat hip-width apart, arms along his sides palms down, hips resting on the mat",
+  "hips lifted high so that knees, hips and shoulders form one straight diagonal line, shoulders and feet still on the mat, arms still on the mat",
+  "the buttocks (gluteus maximus)"
+ ],
+ "pushup_plus": [
+  "exercise mat",
+  "strict side view (pure profile), his head is at the RIGHT and his feet at the LEFT in every panel",
+  "in a straight-arm push-up position on the mat (knees may rest on the mat), hands under the shoulders, body a straight line, chest sagging slightly between the shoulder blades",
+  "same straight-arm position but the upper back pushed up toward the ceiling, shoulder blades spread wide apart, upper back visibly rounded upward, arms still straight",
+  "the chest and the muscle on the side of the ribs under the armpit (serratus anterior)"
  ]
 }
