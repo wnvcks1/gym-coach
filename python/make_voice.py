@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import time
 import urllib.request
 from pathlib import Path
@@ -107,6 +108,14 @@ def tts(text: str) -> bytes:
     return data
 
 
+def louder(f: Path) -> None:
+    """헬스장 소음 속에서 잘 들리게 3.5dB(약 30%) 키움. 원본 최대 -7dB 라 리미터로 찌그러짐만 막음."""
+    tmp = f.with_suffix(".tmp.mp3")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(f), "-af", "volume=3.5dB,alimiter=limit=0.95",
+                    "-codec:a", "libmp3lame", "-q:a", "4", str(tmp)], check=True)
+    tmp.replace(f)
+
+
 def synth(items: dict[str, str]) -> None:
     """없는 파일만 생성. 실패하면 그 조각 이름을 모아 마지막에 멈춤."""
     fails = []
@@ -117,6 +126,7 @@ def synth(items: dict[str, str]) -> None:
         for k in range(3):
             try:
                 f.write_bytes(tts(text))
+                louder(f)
                 break
             except Exception:  # 일시적 네트워크 오류·요청 한도는 잠깐 쉬고 재시도
                 time.sleep(2 * (k + 1))

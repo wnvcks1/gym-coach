@@ -1,0 +1,1353 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Chan 헬스 코치</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 한 화면 앱. 위 상태바 / 가운데 큰 숫자 / 아래 큰 버튼. 헬스장 조명·배터리 고려해 다크 단일 테마로 고정 */
+:root{
+  --bg:#0d1116; --panel:#161c23; --panel2:#1d252e; --line:#2a343f;
+  --fg:#eef2f5; --mute:#8d9aa6;
+  --work:#ff7a2f; --work-ink:#1a0c03; --rest:#3fc1c9; --rest-ink:#03191b; --ok:#7bd88f; --warn:#ffcf5c; --bad:#ff5c6c;
+  --f-display:"Black Han Sans","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --f-num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.5;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;padding-block:12px 16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:14px}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:clamp(30px,9vw,44px);line-height:1.1}
+h2{font-size:24px;line-height:1.2}
+h3{font-size:18px}
+p{margin:0}
+.mute{color:var(--mute)}
+.label{font-size:12px;letter-spacing:.08em;color:var(--mute);font-weight:700}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1;min-width:0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 18px;border-radius:14px;background:var(--panel2);font-weight:700;font-size:17px}
+.btn.big{min-height:84px;font-size:26px;font-family:var(--f-display);font-weight:400;border-radius:20px}
+.btn.go{background:var(--work);color:var(--work-ink)}
+.btn.restc{background:var(--rest);color:var(--rest-ink)}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.small{min-height:44px;font-size:15px;padding:0 14px;border-radius:12px}
+.btn:active{transform:scale(.98)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--panel2);color:var(--mute)}
+.chip.work{background:color-mix(in srgb,var(--work) 18%,transparent);color:var(--work)}
+.chip.rest{background:color-mix(in srgb,var(--rest) 18%,transparent);color:var(--rest)}
+.card{background:var(--panel);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--panel)}
+.item .t{font-weight:700}
+.item .s{color:var(--mute);font-size:14px}
+.phase-h{margin-top:6px}
+.week{display:flex;flex-direction:column;gap:2px}
+.wk{display:flex;gap:12px;padding:6px 8px;border-radius:10px;font-size:15px}
+.wk .num{width:64px;color:var(--mute);font-size:17px}
+.wk.today{background:var(--panel2)}
+.wk.today .num{color:var(--work)}
+.wk.off{color:var(--mute)}
+#renewNote{white-space:normal;line-height:1.4}
+.anim{width:100%;max-width:300px;height:auto;aspect-ratio:4/3;margin:0 auto;display:block}
+.anim .fig{stroke:var(--fg);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.anim .far{stroke:var(--mute)}
+.anim .head{fill:var(--fg);stroke:none}
+.anim .gnd{stroke:var(--line);stroke-width:3}
+.anim .prop{stroke:var(--line);stroke-width:5;stroke-linecap:round}
+.anim-phase{font-size:13px;color:var(--rest);text-align:center;font-weight:700}
+ul.cues{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+input[type=number],input[type=text],select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:0 12px;font:inherit;font-size:17px}
+input[type=range]{width:100%;accent-color:var(--work)}
+.photo{width:100%;aspect-ratio:4/3;max-width:100%;border-radius:16px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--mute);font-size:14px}
+.photo img{width:100%;height:100%;object-fit:cover}
+.thumb{width:64px;height:64px;flex:none;border-radius:12px;background:var(--panel2);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:11px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+
+/* 세션 화면 */
+.topbar{display:flex;align-items:center;gap:10px}
+.prog{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.prog>i{display:block;height:100%;background:var(--work);width:0;transition:width .3s}
+.stage{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;position:relative}
+.big{font-family:var(--f-num);font-weight:800;font-size:min(52vw,38vh);line-height:.9;font-variant-numeric:tabular-nums}
+.big.wide{font-size:min(30vw,24vh)}
+.stage.has-anim .big{font-size:min(30vw,17vh)}
+.stage.has-anim .big.wide{font-size:min(22vw,14vh)}
+.big.work{color:var(--work)}
+.big.rest{color:var(--rest)}
+.sub{font-size:19px;font-weight:700;max-width:100%;text-wrap:balance}
+.ring{position:absolute;inset:0;margin:auto;width:min(86vw,52vh);height:min(86vw,52vh);pointer-events:none}
+.ring circle{fill:none;stroke-width:6}
+.ring .bgc{stroke:var(--panel2)}
+.ring .fgc{stroke:var(--rest);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .2s linear}
+.ring.work .fgc{stroke:var(--work)}
+.tempo{width:min(80vw,360px);height:12px;border-radius:5px;background:var(--panel2);overflow:hidden}
+.tempo>i{display:block;height:100%;background:var(--work);width:0}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--panel2)}
+.dots i.on{background:var(--work)}
+.dots i.cur{background:transparent;border:3px solid var(--work)}
+.ctrl{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fact{background:var(--panel);border-radius:14px;padding:10px 6px;text-align:center}
+.fact b{display:block;font-family:var(--f-num);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}
+.fact span{font-size:12px;color:var(--mute)}
+.breath{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--rest) 12%,var(--panel));border-radius:14px;padding:12px;font-size:15px}
+.breath b{color:var(--rest);flex:none}
+.feel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.feel .btn{flex-direction:column;gap:2px;min-height:76px}
+.feel .btn small{font-size:12px;font-weight:500;color:var(--mute)}
+details{background:var(--panel);border-radius:14px;padding:12px 14px}
+details summary{font-weight:700;cursor:pointer}
+details[open] summary{margin-bottom:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-height:640px){.big{font-size:min(44vw,32vh)}.btn.big{min-height:68px;font-size:22px}}
+</style>
+
+<div class="app" id="app">
+  <!-- 홈 -->
+  <section class="screen scroll" id="home">
+    <div class="row">
+      <div class="grow">
+        <p class="label" id="todayDate">오늘</p>
+        <h1 id="dayTitle">오늘은 상체 하는 날</h1>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn small ghost grow" id="swapDay">하체로 바꾸기</button>
+      <button class="btn small ghost" id="openMachines">머신·무게</button>
+      <button class="btn small ghost" id="openHistory">기록</button>
+    </div>
+    <div class="card">
+      <div class="row"><span class="label grow">이번 주</span><span class="chip">주 4회 · 상A 하A 상B 하B</span></div>
+      <div class="week" id="weekList"></div>
+      <p class="mute" id="weekHint" style="font-size:13px"></p>
+      <p class="chip work" id="renewNote" hidden></p>
+    </div>
+    <div class="card">
+      <div class="row"><span class="label grow">오늘 순서</span><span class="chip" id="planTotal">약 60분</span></div>
+      <div class="list" id="planList"></div>
+    </div>
+    <p class="mute" id="noteLine" style="font-size:14px"></p>
+    <button class="btn ghost small" id="voiceTest">이어폰 소리 테스트</button>
+    <details>
+      <summary>설정</summary>
+      <div class="list">
+        <label for="setRate">목소리 빠르기 <b id="rateOut">1.0</b></label>
+        <input type="range" id="setRate" min="0.7" max="1.4" step="0.1" value="1.0">
+        <label for="setTempo">반복 속도 <b id="tempoOut">보통</b></label>
+        <input type="range" id="setTempo" min="0.8" max="1.3" step="0.1" value="1.0">
+      </div>
+    </details>
+    <details id="guide">
+      <summary>운동 원칙 (리서치 요약)</summary>
+      <div class="list" id="guideBody"></div>
+    </details>
+    <div style="flex:1"></div>
+    <button class="btn big go" id="startBtn" style="position:sticky;bottom:0">시작</button>
+  </section>
+
+  <!-- 세션 -->
+  <section class="screen" id="session" hidden>
+    <div class="topbar">
+      <span class="chip work" id="phaseChip">워밍업</span>
+      <span class="mute num grow" id="stepPos" style="font-size:18px">1 / 12</span>
+      <span class="num" id="clock" style="font-size:20px">00:00</span>
+      <button class="btn small ghost" id="endBtn" aria-label="운동 종료">종료</button>
+    </div>
+    <div class="prog"><i id="progBar"></i></div>
+
+    <!-- intro: 다음 기계 안내 -->
+    <div class="scroll" id="introView" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px">
+      <div>
+        <p class="label" id="introKicker">다음 운동</p>
+        <h1 id="introName">레그 프레스</h1>
+        <p class="mute" id="introMuscle"></p>
+      </div>
+      <div class="photo" id="introPhoto">사진 없음</div>
+      <div id="introAnimBox" hidden><svg class="anim" id="introAnim" viewBox="0 0 200 150" role="img" aria-label="스트레칭 동작"></svg><p class="anim-phase" id="introAnimPh"></p></div>
+      <div class="facts">
+        <div class="fact"><b id="fKg">—</b><span id="fKgL">kg</span></div>
+        <div class="fact"><b id="fReps">12</b><span id="fRepsL">회</span></div>
+        <div class="fact"><b id="fSets">3</b><span>세트</span></div>
+        <div class="fact"><b id="fTime">6</b><span>분 소요</span></div>
+      </div>
+      <p class="mute" id="kgNote" style="font-size:14px"></p>
+      <div class="breath"><b>호흡</b><span id="introBreath"></span></div>
+      <details open><summary>자세 포인트</summary><ul class="cues" id="introCues"></ul></details>
+      <details><summary>이렇게 하면 안 됨</summary><ul class="cues" id="introMist"></ul></details>
+      <details><summary>근육 느끼기</summary><p id="introMind"></p></details>
+    </div>
+
+    <!-- 진행 화면 -->
+    <div class="stage" id="stageView" hidden>
+      <svg class="anim" id="stageAnim" viewBox="0 0 200 150" style="max-width:min(60vw,240px)" hidden role="img" aria-label="스트레칭 동작"></svg>
+      <p class="sub" id="stageTop">1세트</p>
+      <div class="big work" id="bigNum">3</div>
+      <p class="sub" id="stageBottom">준비</p>
+      <div class="tempo" id="tempoBar"><i id="tempoFill"></i></div>
+      <div class="dots" id="setDots"></div>
+      <p class="mute" id="stageHint" style="font-size:15px;max-width:34ch"></p>
+    </div>
+
+    <!-- 세트 끝난 뒤 느낌 -->
+    <div class="stage" id="feelView" hidden>
+      <h2 id="feelTitle">레그 프레스 끝</h2>
+      <p class="mute" id="feelQ">모든 세트에서 목표 회수를 채웠나요?</p>
+      <div class="row" style="justify-content:center;gap:16px">
+        <button class="btn small ghost" id="repMinus" aria-label="한 회 빼기">−</button>
+        <span class="num" style="font-size:40px" id="repDone">12</span>
+        <button class="btn small ghost" id="repPlus" aria-label="한 회 더하기">+</button>
+      </div>
+      <p class="mute" style="font-size:13px">마지막 세트 실제 반복 수</p>
+      <div class="feel" style="width:100%">
+        <button class="btn" data-feel="easy">다 채움<small>다음엔 한 칸 위</small></button>
+        <button class="btn" data-feel="ok">거의<small>같은 무게 유지</small></button>
+        <button class="btn" data-feel="hard">힘듦<small>하한 미달이면 한 칸 아래</small></button>
+      </div>
+    </div>
+
+    <!-- 종료 -->
+    <div class="stage scroll" id="doneView" hidden>
+      <h1>오늘 운동 끝</h1>
+      <p class="sub" id="doneSum"></p>
+      <div class="list" id="doneList" style="width:100%;text-align:left"></div>
+    </div>
+
+    <div class="ctrl" id="ctrlRow">
+      <button class="btn ghost" id="prevBtn">이전</button>
+      <button class="btn big go" id="mainBtn">시작</button>
+      <button class="btn ghost" id="skipBtn">다음</button>
+    </div>
+  </section>
+
+  <!-- 머신 관리 -->
+  <section class="screen scroll" id="machines" hidden>
+    <div class="row"><h2 class="grow">머신·무게</h2><button class="btn small ghost" data-back>닫기</button></div>
+    <p class="mute" style="font-size:14px">삼성 노트에 적은 대로 머신마다 사진과 최대 무게를 넣어 주세요. 우리 헬스장에 없는 머신은 끄면 루틴에서 빠집니다.</p>
+    <div class="row"><button class="btn small grow" data-cat="upper">상체</button><button class="btn small grow ghost" data-cat="lower">하체</button><button class="btn small grow ghost" data-cat="core">코어</button><button class="btn small grow ghost" data-cat="cardio">유산소</button></div>
+    <div class="list" id="machineList"></div>
+    <div class="card">
+      <h3>머신 직접 추가</h3>
+      <input type="text" id="newName" placeholder="예: 체스트 프레스(해머)" aria-label="머신 이름">
+      <div class="row">
+        <select id="newCat" aria-label="부위"><option value="upper">상체</option><option value="lower">하체</option></select>
+        <input type="number" id="newMax" inputmode="decimal" placeholder="최대 kg" aria-label="최대 무게">
+      </div>
+      <button class="btn small" id="addMachine">추가</button>
+    </div>
+  </section>
+
+  <!-- 머신 편집 -->
+  <section class="screen scroll" id="editor" hidden>
+    <div class="row"><h2 class="grow" id="edName">머신</h2><button class="btn small ghost" data-back="machines">닫기</button></div>
+    <div class="photo" id="edPhoto">사진 없음</div>
+    <label class="btn small" for="edFile">사진 찍기 / 고르기</label>
+    <input type="file" id="edFile" accept="image/*" hidden>
+    <label for="edMax">내가 들 수 있는 최대 무게 (kg)</label>
+    <input type="number" id="edMax" inputmode="decimal" placeholder="예: 62">
+    <label for="edWork">오늘 쓸 작업 무게 (비우면 자동 계산)</label>
+    <input type="number" id="edWork" inputmode="decimal" placeholder="자동">
+    <div class="row"><label class="grow" for="edOn">우리 헬스장에 있음</label><input type="checkbox" id="edOn" style="width:28px;height:28px"></div>
+    <button class="btn" id="edSave">저장</button>
+    <button class="btn ghost small" id="edDelete" hidden>이 머신 삭제</button>
+    <dl class="kv" id="edInfo"></dl>
+  </section>
+
+  <!-- 기록 -->
+  <section class="screen scroll" id="history" hidden>
+    <div class="row"><h2 class="grow">기록</h2><button class="btn small ghost" data-back>닫기</button></div>
+    <div class="list" id="prList"></div>
+    <div class="list" id="logList"></div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/** 운동 지식 라이브러리 (리서치 결과를 빌드 시 주입) */
+const LIB = {"seed": {"hip_adduction_machine": {"max": 62, "note": "이건 62kg가 딱임"}, "lat_pulldown": {"max": 25, "note": "랫풀다운 25kg"}, "seated_cable_row": {"max": 20, "note": "시티드 로우 20kg 맥시"}}, "rotation": ["upperA", "lowerA", "upperB", "lowerB"], "schedule": [["2026-12-02", "upperA"], ["2026-12-03", "lowerA"], ["2026-12-05", "upperB"], ["2026-12-06", "lowerB"], ["2026-12-07", "upperA"], ["2026-12-08", "lowerA"], ["2026-12-10", "upperB"], ["2026-12-12", "lowerB"], ["2026-12-14", "upperA"], ["2026-12-15", "lowerA"], ["2026-12-17", "upperB"], ["2026-12-19", "lowerB"], ["2026-12-21", "upperA"], ["2026-12-22", "lowerA"], ["2026-12-24", "upperB"], ["2026-12-26", "lowerB"], ["2026-12-28", "upperA"], ["2026-12-29", "lowerA"], ["2026-12-31", "upperB"]], "gym": {"closed": ["2026-12-13", "2026-12-25", "2026-12-27"], "sundayOpen": ["2026-12-06", "2026-12-20"], "renew": {"from": "2026-12-18", "to": "2026-12-23", "note": "1월 재등록 12/18~12/23 (놓치면 12/24부터 신규 접수). 접수 평일 06~21시, 토 08~17시"}}, "ladder": [5, 10, 15, 20, 25, 32, 40, 47, 55, 62, 70, 78, 85, 92, 100], "exercises": {"chest_press_machine": {"name": "체스트 프레스 머신", "en": "Chest Press Machine", "cat": "upper", "primary": ["대흉근"], "secondary": ["전면 삼각근", "삼두근"], "breathing": "손잡이를 밀어낼 때 내쉰다. 손잡이가 가슴 쪽으로 돌아올 때 들이쉰다.", "cues": ["손잡이가 가슴 중간~아래 높이에 오도록 시트 조절.", "등을 패드에 붙이고 견갑골을 모아 내린다.", "손목은 일자로, 팔꿈치는 몸통에서 약 45-60도.", "팔을 끝까지 펴되 팔꿈치를 잠그지 않는다.", "가슴이 살짝 늘어날 때까지 천천히 돌아온다."], "mistakes": ["시트가 너무 높아 어깨로 미는 것.", "밀 때 어깨가 앞으로 말리고 등이 패드에서 뜸.", "돌아올 때 무게를 '쿵' 내려놓기."], "mind": "가슴 안쪽을 서로 모은다는 느낌으로, 손이 아니라 팔꿈치가 앞으로 모이게 민다.", "setup": 30, "rx": "3세트 x 8-12회, 휴식 120초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 0, 3], "sets": 3, "reps": 12, "rest": 120, "pct": 0.7, "load": "stack"}, "pec_deck_fly": {"name": "펙덱 플라이", "en": "Pec Deck (Machine Fly)", "cat": "upper", "primary": ["대흉근"], "secondary": ["전면 삼각근"], "breathing": "팔을 앞으로 모을 때 내쉰다. 팔이 벌어지며 가슴이 늘어날 때 들이쉰다.", "cues": ["손잡이(또는 팔 패드)가 어깨보다 약간 아래 높이에 오게 시트 조절.", "가동범위 조절이 있다면 가슴이 편하게 늘어나는 위치로 설정.", "가슴을 펴고 견갑골을 모은 채 유지.", "팔꿈치는 살짝 굽힌 각도로 고정.", "큰 원을 그리듯 앞으로 모아 1초 쥐어짠다."], "mistakes": ["팔꿈치를 굽혔다 폈다 하며 프레스로 바꾸기.", "어깨가 앞으로 말리며 전면 삼각근이 주도.", "벌릴 때 너무 뒤로 넘겨 어깨에 부담."], "mind": "손이 아니라 위팔(이두 안쪽)로 안는다는 느낌. 모았을 때 가슴 가운데를 쥐어짠다.", "setup": 30, "rx": "3세트 x 10-15회, 휴식 75초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-70%로 시작 (10-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 10회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 75, "pct": 0.6, "load": "stack"}, "incline_chest_press_machine": {"name": "인클라인 체스트 프레스 머신", "en": "Incline Chest Press Machine", "cat": "upper", "primary": ["대흉근 상부(쇄골부)"], "secondary": ["전면 삼각근", "삼두근"], "breathing": "위로 밀어 올릴 때 내쉰다. 손잡이가 내려올 때 들이쉰다.", "cues": ["손잡이가 윗가슴(쇄골 아래) 높이에 오게 시트 조절.", "등·머리를 패드에 붙이고 가슴을 들어 올린다.", "팔꿈치는 몸통에서 약 45도.", "위·앞 방향으로 밀되 팔꿈치는 잠그지 않는다."], "mistakes": ["시트가 낮아 어깨 프레스처럼 변하기.", "허리를 과하게 아치해 일반 체스트 프레스가 됨.", "반동으로 밀기."], "mind": "윗가슴(쇄골 바로 아래)을 턱 쪽으로 끌어올린다는 느낌으로 민다.", "setup": 30, "rx": "3세트 x 8-12회, 휴식 120초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 0, 3], "sets": 3, "reps": 12, "rest": 120, "pct": 0.7, "load": "stack"}, "shoulder_press_machine": {"name": "숄더 프레스 머신", "en": "Shoulder Press Machine", "cat": "upper", "primary": ["전면·측면 삼각근"], "secondary": ["삼두근", "승모근 상부"], "breathing": "머리 위로 밀어 올릴 때 내쉰다. 손잡이가 귀 높이로 내려올 때 들이쉰다.", "cues": ["시작 위치에서 손잡이가 어깨~귀 높이에 오도록 시트 조절.", "등을 패드에 붙이고 복부에 힘.", "손목은 팔꿈치 바로 위에 정렬.", "위로 밀되 팔꿈치 잠금 직전까지."], "mistakes": ["허리를 젖혀 가슴으로 미는 것(인클라인 프레스화).", "어깨를 귀 쪽으로 으쓱하기.", "가동범위를 반만 쓰기."], "mind": "팔꿈치를 위로 밀어 올린다는 느낌. 어깨 둥근 부분이 단단해지는지 확인.", "setup": 30, "rx": "3세트 x 8-12회, 휴식 120초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 0, 3], "sets": 3, "reps": 12, "rest": 120, "pct": 0.7, "load": "stack"}, "lateral_raise_machine": {"name": "레터럴 레이즈 머신", "en": "Lateral Raise Machine", "cat": "upper", "primary": ["측면 삼각근"], "secondary": ["승모근 상부", "전면 삼각근"], "breathing": "팔을 옆으로 들어 올릴 때 내쉰다. 내릴 때 들이쉰다.", "cues": ["어깨 관절이 머신 회전축과 일직선이 되게 시트 조절.", "패드는 팔꿈치 바로 위 바깥쪽에 댄다.", "가슴을 펴고 어깨를 내린 상태 유지.", "어깨 높이까지만 올린다."], "mistakes": ["승모근으로 으쓱하며 올리기.", "몸통을 흔들어 반동 사용.", "너무 무거워 가동범위가 짧아짐."], "mind": "손이 아니라 팔꿈치로 벽을 옆으로 민다는 느낌. 어깨 옆면에 집중.", "setup": 25, "rx": "3세트 x 12-15회, 휴식 60초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-65%로 시작 (12-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 1kg(최소 단위) 올림. 올린 뒤 하한 12회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 60, "pct": 0.6, "load": "stack"}, "lat_pulldown": {"name": "랫 풀다운", "en": "Lat Pulldown", "cat": "upper", "primary": ["광배근"], "secondary": ["이두근", "대원근", "후면 삼각근", "능형근"], "breathing": "바를 가슴 쪽으로 당길 때 내쉰다. 바가 위로 올라가며 팔이 펴질 때 들이쉰다.", "cues": ["허벅지 패드를 허벅지 위에 꽉 맞게 조절.", "어깨너비보다 조금 넓게 바를 잡는다.", "상체를 10-20도 뒤로 기울이고 가슴을 든다.", "쇄골~윗가슴까지 당기며 팔꿈치를 옆구리로.", "올라갈 때 등이 늘어나도록 팔을 끝까지 편다."], "mistakes": ["상체를 크게 젖혀 반동으로 당기기.", "목 뒤로 당기기.", "팔(이두)로만 당겨 등이 안 느껴짐."], "mind": "손은 고리일 뿐. 팔꿈치를 뒷주머니로 내린다는 느낌으로 시작.", "setup": 25, "rx": "3세트 x 8-12회, 휴식 120초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 12, "rest": 120, "pct": 0.7, "load": "stack"}, "seated_cable_row": {"name": "시티드 케이블 로우", "en": "Seated Cable Row", "cat": "upper", "primary": ["광배근", "능형근", "중부 승모근"], "secondary": ["후면 삼각근", "이두근", "척추기립근"], "breathing": "손잡이를 배 쪽으로 당길 때 내쉰다. 팔을 앞으로 펴며 돌아갈 때 들이쉰다.", "cues": ["발판에 발을 대고 무릎은 살짝 굽힌다.", "허리는 중립, 가슴을 든다.", "배꼽 쪽으로 당기며 팔꿈치를 몸통 가까이.", "당긴 끝에서 견갑골을 모은다.", "돌아갈 때 견갑골이 앞으로 벌어지게 둔다(허리는 고정)."], "mistakes": ["상체를 앞뒤로 크게 흔들기.", "어깨를 으쓱하며 당기기.", "허리를 둥글게 말기."], "mind": "견갑골을 먼저 뒤로 모은 다음 팔꿈치를 뒤로 보낸다.", "setup": 20, "rx": "3세트 x 8-12회, 휴식 120초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 12, "rest": 120, "pct": 0.7, "load": "stack"}, "seated_row_machine": {"name": "시티드 로우 머신", "en": "Seated Row Machine (Plate/Selectorized)", "cat": "upper", "primary": ["광배근", "능형근", "중부 승모근"], "secondary": ["후면 삼각근", "이두근"], "breathing": "손잡이를 당길 때 내쉰다. 손잡이가 앞으로 돌아갈 때 들이쉰다.", "cues": ["손잡이가 명치~가슴 아래 높이에 오게 시트 조절.", "가슴 패드에 가슴을 붙인다.", "팔이 완전히 펴진 상태에서 시작.", "팔꿈치를 뒤로 보내며 견갑골을 모은다."], "mistakes": ["가슴이 패드에서 떨어지며 몸으로 당기기.", "시트가 낮아 손잡이가 어깨 높이(승모근 위주).", "가동범위가 짧음."], "mind": "넓은 그립은 등 위쪽, 좁은(중립) 그립은 광배근을 팔꿈치로 옆구리에 당긴다는 느낌.", "setup": 25, "rx": "3세트 x 8-12회, 휴식 120초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 12, "rest": 120, "pct": 0.7, "load": "stack", "extra": true}, "assisted_pullup_dip_machine": {"name": "어시스트 풀업 (없으면 와이드 랫풀다운)", "en": "Assisted Pull-up/Dip Machine", "cat": "upper", "primary": ["광배근(풀업)", "대흉근 하부·삼두근(딥스)"], "secondary": ["이두근", "전면 삼각근", "능형근"], "breathing": "풀업: 몸을 끌어올릴 때 / 딥스: 밀어 올릴 때 내쉰다. 몸이 내려갈 때 들이쉰다.", "cues": ["무릎(또는 발)을 패드에 올리고 보조 무게를 선택.", "풀업: 어깨너비보다 넓게 잡고 가슴을 바 쪽으로.", "딥스: 상체를 약간 앞으로, 어깨가 팔꿈치 높이까지 내려가게.", "어깨를 귀에서 멀리 내린 상태 유지.", "내려갈 때 패드가 튕기지 않게 통제."], "mistakes": ["보조 무게가 너무 커서 반동으로 튀어 오름.", "딥스에서 너무 깊이 내려가 어깨 통증.", "풀업에서 턱만 내밀고 가동범위 짧음."], "mind": "풀업: 팔꿈치를 옆구리로 내린다. 딥스: 손바닥으로 바닥을 밀어낸다.", "setup": 30, "rx": "3세트 x 6-10회, 휴식 120초, 세트 끝 RIR 1-2 보조 머신은 숫자가 클수록 쉬움. 맨몸 무게 - 보조 = 실제 들어 올리는 무게로 계산. 모든 세트가 10회를 목표 RIR로 채우면 보조 무게를 2.5-5kg 줄인다. 보조 0kg 도달 시 맨몸·중량 풀업으로 이동.", "tempo": [1, 0, 3], "sets": 3, "reps": 10, "rest": 120, "pct": null, "load": "assist"}, "cable_triceps_pushdown": {"name": "케이블 트라이셉스 푸시다운", "en": "Cable Triceps Pushdown", "cat": "upper", "primary": ["삼두근"], "secondary": ["전완근"], "breathing": "팔을 아래로 펼 때 내쉰다. 손이 가슴 높이로 올라올 때 들이쉰다.", "cues": ["도르래를 가장 위로, 로프나 바를 잡는다.", "상체를 살짝 숙이고 팔꿈치를 옆구리에 고정.", "팔꿈치만 움직여 끝까지 편다.", "로프라면 끝에서 손을 바깥으로 벌린다."], "mistakes": ["팔꿈치가 앞뒤로 움직이며 어깨·체중으로 밀기.", "상체를 숙여 무게를 누름.", "올라올 때 너무 빨리 튕김."], "mind": "팔꿈치를 고정 핀으로 생각하고 팔 뒤쪽만 펴는 데 집중.", "setup": 15, "rx": "3세트 x 10-15회, 휴식 75초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-70%로 시작 (10-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 1.25kg(최소 단위) 올림. 올린 뒤 하한 10회부터 다시 쌓기.", "tempo": [1, 1, 2], "sets": 3, "reps": 15, "rest": 75, "pct": 0.6, "load": "stack"}, "cable_machine_biceps_curl": {"name": "케이블/머신 바이셉스 컬", "en": "Cable / Machine Biceps Curl", "cat": "upper", "primary": ["이두근"], "secondary": ["상완근", "상완요골근"], "breathing": "손을 말아 올릴 때 내쉰다. 팔을 펴며 내릴 때 들이쉰다.", "cues": ["머신: 팔꿈치가 회전축과 일직선이 되게 시트 조절.", "케이블: 도르래 가장 아래, 팔꿈치를 옆구리에.", "손목은 일자로 유지.", "끝까지 말아 올린 뒤 1초 쥐어짠다.", "팔이 거의 다 펴질 때까지 천천히 내린다."], "mistakes": ["상체를 뒤로 젖혀 반동 사용.", "팔꿈치가 앞으로 올라옴.", "내릴 때 가동범위 반만 사용."], "mind": "새끼손가락을 위로 비튼다는 느낌으로 이두 꼭대기를 쥐어짠다.", "setup": 20, "rx": "3세트 x 10-15회, 휴식 75초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-70%로 시작 (10-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 1.25kg(최소 단위) 올림. 올린 뒤 하한 10회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 75, "pct": 0.6, "load": "stack"}, "rear_delt_fly_machine": {"name": "리어 델트 플라이 (리버스 펙덱)", "en": "Rear Delt Fly (Reverse Pec Deck)", "cat": "upper", "primary": ["후면 삼각근"], "secondary": ["중부 승모근", "능형근"], "breathing": "팔을 뒤로 벌릴 때 내쉰다. 팔이 앞으로 돌아올 때 들이쉰다.", "cues": ["가슴을 패드에 대고 손잡이가 어깨 높이에 오게 시트 조절.", "손잡이를 앞쪽 위치로 바꾼다.", "팔꿈치를 살짝 굽혀 고정.", "팔을 옆으로 넓게 원을 그리며 벌린다.", "몸통 라인까지만 벌린다."], "mistakes": ["견갑골을 과하게 모아 등 운동이 됨.", "승모근으로 으쓱하기.", "무거워서 반동 사용."], "mind": "손으로 벽 양쪽을 민다는 느낌. 어깨 뒤쪽이 타는지 확인.", "setup": 25, "rx": "3세트 x 12-15회, 휴식 60초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-65%로 시작 (12-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 1kg(최소 단위) 올림. 올린 뒤 하한 12회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 60, "pct": 0.6, "load": "stack"}, "cable_face_pull": {"name": "케이블 페이스 풀", "en": "Cable Face Pull", "cat": "upper", "primary": ["후면 삼각근", "중·하부 승모근"], "secondary": ["회전근개(극하근·소원근)", "능형근"], "breathing": "로프를 얼굴 쪽으로 당길 때 내쉰다. 팔을 펴며 돌아갈 때 들이쉰다.", "cues": ["도르래를 얼굴~이마 높이에, 로프 부착.", "엄지가 뒤를 향하게 잡고 한 발 물러선다.", "로프를 얼굴 쪽으로 당기며 손을 귀 옆으로 벌린다.", "끝에서 팔꿈치가 손보다 아래, 팔을 바깥 회전(더블 바이셉스 자세).", "몸통은 고정."], "mistakes": ["상체를 뒤로 젖혀 체중으로 당기기.", "무거워서 로우처럼 배 쪽으로 당김.", "어깨를 으쓱함."], "mind": "어깨 뒤쪽과 날개뼈 사이를 모으고, 끝에서 주먹을 뒤로 돌린다.", "setup": 20, "rx": "3세트 x 12-20회, 휴식 60초, 세트 끝 RIR 1-2 기록한 최대 중량의 55-65%로 시작 (12-20회 기준). 더블 프로그레션: 모든 세트가 20회를 목표 RIR로 채우면 다음 세션 1.25kg(최소 단위) 올림. 올린 뒤 하한 12회부터 다시 쌓기.", "tempo": [1, 1, 2], "sets": 3, "reps": 20, "rest": 60, "pct": 0.55, "load": "stack"}, "leg_press": {"name": "레그 프레스", "en": "Leg Press", "cat": "lower", "primary": ["대퇴사두근", "대둔근"], "secondary": ["햄스트링", "내전근", "종아리"], "breathing": "발판을 밀어낼 때 내쉰다. 무릎을 굽혀 내려올 때 들이쉰다(무거울 땐 들이쉰 숨을 잡고 버팀).", "cues": ["발을 골반 너비로 발판 중앙에 놓는다.", "등받이 각도는 엉덩이가 들리지 않는 깊이로.", "무릎은 발끝 방향으로 정렬.", "허리가 패드에서 뜨기 직전까지 내린다.", "밀 때 무릎 잠그지 않기."], "mistakes": ["너무 깊이 내려 엉덩이·허리가 말림.", "무릎이 안으로 모임.", "무릎을 잠그며 끝까지 폄."], "mind": "발 뒤꿈치~발 전체로 바닥을 밀어낸다. 발을 낮게 두면 대퇴사두, 높게 두면 둔근·햄스트링.", "setup": 45, "rx": "3세트 x 8-12회, 휴식 150초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 0, 3], "sets": 3, "reps": 12, "rest": 150, "pct": 0.7, "load": "stack"}, "leg_extension": {"name": "레그 익스텐션", "en": "Leg Extension", "cat": "lower", "primary": ["대퇴사두근"], "secondary": [], "breathing": "다리를 펼 때 내쉰다. 다리를 내릴 때 들이쉰다.", "cues": ["무릎 관절이 머신 회전축과 일직선이 되게 등받이 조절.", "발목 패드는 발목 바로 위 정강이에.", "손잡이를 잡고 엉덩이를 시트에 붙인다.", "끝까지 펴서 1초 쥐어짠다.", "무릎이 90도 이상 굽혀질 때까지 천천히 내린다."], "mistakes": ["엉덩이가 들리며 반동 사용.", "가동범위 위쪽 반만 사용.", "내릴 때 무게를 떨어뜨림."], "mind": "허벅지 앞쪽을 무릎 쪽으로 쥐어짠다는 느낌. 발끝은 몸 쪽으로 당긴다.", "setup": 25, "rx": "3세트 x 10-15회, 휴식 75초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-70%로 시작 (10-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 10회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 75, "pct": 0.6, "load": "stack"}, "leg_curl": {"name": "레그 컬 (라잉/시티드)", "en": "Lying / Seated Leg Curl", "cat": "lower", "primary": ["햄스트링"], "secondary": ["비복근"], "breathing": "발뒤꿈치를 엉덩이 쪽으로 당길 때 내쉰다. 다리를 펴며 돌아갈 때 들이쉰다.", "cues": ["무릎 관절을 회전축과 일직선으로 맞춘다.", "발목 패드는 아킬레스건 바로 위에.", "시티드: 허벅지 패드를 꽉 눌러 고정, 상체를 약간 앞으로 숙인다.", "라잉: 골반을 패드에 붙여 엉덩이가 들리지 않게.", "끝까지 굽힌 뒤 천천히 편다."], "mistakes": ["라잉에서 엉덩이가 들리며 허리로 당김.", "다리를 다 펴기 전에 다시 당김.", "반동으로 튕김."], "mind": "발뒤꿈치로 엉덩이를 찬다는 느낌. 시티드가 햄스트링을 더 늘린 상태로 자극(Maeo 2021).", "setup": 25, "rx": "3세트 x 10-15회, 휴식 75초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-70%로 시작 (10-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 10회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 75, "pct": 0.6, "load": "stack"}, "hack_squat_machine": {"name": "핵 스쿼트 (없으면 스미스 스쿼트)", "en": "Hack Squat Machine", "cat": "lower", "primary": ["대퇴사두근"], "secondary": ["대둔근", "내전근", "햄스트링"], "breathing": "일어서며 밀어 올릴 때 내쉰다(무거우면 스티킹 포인트 통과 후). 내려가기 전 크게 들이쉬고 복압을 잡는다.", "cues": ["어깨 패드에 어깨를 딱 맞추고 등 전체를 패드에.", "발은 골반 너비, 발판 중앙~약간 아래.", "무릎은 발끝 방향, 발뒤꿈치는 붙인다.", "허벅지가 평행 이하까지 깊게 내려간다.", "안전 손잡이 해제·재잠금 확인."], "mistakes": ["엉덩이가 패드에서 떨어짐.", "뒤꿈치가 들림.", "무릎이 안으로 모임."], "mind": "발 전체로 바닥을 밀어 허벅지 앞쪽이 일으켜 세운다는 느낌.", "setup": 45, "rx": "3세트 x 6-10회, 휴식 150초, 세트 끝 RIR 1-2 기록한 최대 중량의 72-80%로 시작 (6-10회 기준). 더블 프로그레션: 모든 세트가 10회를 목표 RIR로 채우면 다음 세션 5kg(최소 단위) 올림. 올린 뒤 하한 6회부터 다시 쌓기.", "tempo": [1, 0, 3], "sets": 3, "reps": 10, "rest": 150, "pct": 0.72, "load": "stack"}, "smith_machine_squat": {"name": "스미스 머신 스쿼트", "en": "Smith Machine Squat", "cat": "lower", "primary": ["대퇴사두근", "대둔근"], "secondary": ["내전근", "햄스트링", "척추기립근"], "breathing": "일어설 때 내쉰다(무거우면 스티킹 포인트 통과 후). 내려가기 전 크게 들이쉬고 복압을 잡는다.", "cues": ["바를 승모근 위에 올리고 어깨너비보다 넓게 잡는다.", "발은 바보다 약간 앞에 둔다(대퇴사두는 더 앞, 둔근은 덜 앞).", "안전 스토퍼를 가장 깊은 지점 바로 아래에 설정.", "가슴을 들고 무릎·엉덩이를 동시에 굽힌다.", "허벅지 평행 정도까지 내려간다."], "mistakes": ["발이 바 바로 아래라 무릎·허리 부담.", "후크를 풀지 않고 출발하거나 걸지 않고 끝냄.", "허리가 말림."], "mind": "바닥을 발로 밀어 벌린다는 느낌, 무릎은 발끝 방향.", "setup": 45, "rx": "3세트 x 6-10회, 휴식 150초, 세트 끝 RIR 1-2 기록한 최대 중량의 72-80%로 시작 (6-10회 기준). 더블 프로그레션: 모든 세트가 10회를 목표 RIR로 채우면 다음 세션 5kg(최소 단위) 올림. 올린 뒤 하한 6회부터 다시 쌓기.", "tempo": [1, 0, 3], "sets": 3, "reps": 10, "rest": 150, "pct": 0.72, "load": "stack", "extra": true}, "hip_abduction_machine": {"name": "아웃 싸이 (힙 어브덕션)", "en": "Hip Abduction Machine", "cat": "lower", "primary": ["중둔근", "소둔근"], "secondary": ["대둔근 상부", "대퇴근막장근"], "breathing": "다리를 바깥으로 벌릴 때 내쉰다. 다리를 모으며 돌아올 때 들이쉰다.", "cues": ["무릎 바깥쪽에 패드가 오게 앉는다.", "시작 너비는 엉덩이가 약간 늘어나는 정도.", "상체를 살짝 앞으로 숙이면 둔근 자극이 커진다.", "끝까지 벌린 뒤 1초 유지.", "천천히 모은다(판이 부딪히지 않게)."], "mistakes": ["반동으로 다리를 튕김.", "상체를 흔들며 손으로 당김.", "가동범위가 짧음."], "mind": "엉덩이 옆쪽(주머니 위쪽)이 단단해지는지 확인하며 무릎으로 벌린다.", "setup": 15, "rx": "3세트 x 12-20회, 휴식 60초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-65%로 시작 (12-20회 기준). 더블 프로그레션: 모든 세트가 20회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 12회부터 다시 쌓기.", "tempo": [1, 1, 2], "sets": 3, "reps": 20, "rest": 60, "pct": 0.6, "load": "stack"}, "hip_adduction_machine": {"name": "이너 싸이 (힙 어덕션)", "en": "Hip Adduction Machine", "cat": "lower", "primary": ["내전근"], "secondary": ["치골근", "박근"], "breathing": "다리를 안으로 모을 때 내쉰다. 다리가 벌어질 때 들이쉰다.", "cues": ["무릎 안쪽에 패드가 오게 앉는다.", "시작 너비는 허벅지 안쪽이 편하게 늘어나는 정도.", "등을 패드에 붙이고 골반 고정.", "모은 뒤 1초 유지, 천천히 벌린다."], "mistakes": ["시작 너비를 과하게 벌려 사타구니 부상.", "반동으로 쾅 모으기.", "벌릴 때 무게를 그냥 놓기."], "mind": "허벅지 안쪽으로 무릎을 끌어당긴다는 느낌.", "setup": 15, "rx": "3세트 x 12-15회, 휴식 60초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-65%로 시작 (12-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 12회부터 다시 쌓기.", "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 60, "pct": 0.6, "load": "stack"}, "calf_raise_machine": {"name": "카프 레이즈 머신 (스탠딩/시티드)", "en": "Standing / Seated Calf Raise Machine", "cat": "lower", "primary": ["비복근(스탠딩)", "가자미근(시티드)"], "secondary": ["후경골근"], "breathing": "발뒤꿈치를 들어 올릴 때 내쉰다. 뒤꿈치가 내려갈 때 들이쉰다.", "cues": ["발 앞꿈치(볼)를 발판 끝에 올린다.", "스탠딩은 무릎을 편 채, 시티드는 무릎 90도로 패드 아래.", "뒤꿈치를 최대한 아래로 내려 종아리를 늘린다.", "늘린 지점에서 1-2초 멈춘다.", "엄지발가락 쪽으로 최대한 높이 올라간다."], "mistakes": ["바닥에서 튕기듯 짧고 빠르게 반복.", "무릎을 굽혀 다리로 밀기(스탠딩).", "아래 끝까지 안 내림."], "mind": "엄지발가락 볼로 발판을 누르며 발뒤꿈치를 하늘로 밀어 올린다.", "setup": 20, "rx": "3세트 x 10-15회, 휴식 60초, 세트 끝 RIR 0-2 기록한 최대 중량의 65-70%로 시작 (10-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 5kg(최소 단위) 올림. 올린 뒤 하한 10회부터 다시 쌓기.", "tempo": [1, 2, 2], "sets": 3, "reps": 15, "rest": 60, "pct": 0.65, "load": "stack"}, "glute_kickback": {"name": "글루트 킥백 (머신/케이블)", "en": "Glute Kickback (Machine / Cable)", "cat": "lower", "primary": ["대둔근"], "secondary": ["햄스트링"], "breathing": "다리를 뒤로 찰 때 내쉰다. 다리가 앞으로 돌아올 때 들이쉰다.", "cues": ["케이블: 도르래 가장 아래, 발목 스트랩 착용.", "머신: 가슴·팔 패드를 짚고 발판에 발을 올린다.", "상체를 살짝 숙이고 복부에 힘을 준다.", "허리를 꺾지 말고 엉덩이로 다리를 뒤로 민다.", "끝에서 1초 쥐어짠다."], "mistakes": ["허리를 젖혀 허리로 차기.", "골반이 옆으로 돌아감.", "반동으로 다리를 휘두름."], "mind": "발뒤꿈치로 뒤쪽 벽을 민다는 느낌, 엉덩이 아래쪽을 쥐어짠다.", "setup": 30, "rx": "3세트 x 12-15회, 휴식 60초, 세트 끝 RIR 0-2 기록한 최대 중량의 60-65%로 시작 (12-15회 기준). 더블 프로그레션: 모든 세트가 15회를 목표 RIR로 채우면 다음 세션 2.5kg(최소 단위) 올림. 올린 뒤 하한 12회부터 다시 쌓기.", "tempo": [1, 1, 2], "sets": 3, "reps": 15, "rest": 60, "pct": 0.6, "load": "stack", "extra": true}, "hip_thrust_machine": {"name": "힙 쓰러스트 / 글루트 머신", "en": "Hip Thrust Machine", "cat": "lower", "primary": ["대둔근"], "secondary": ["햄스트링", "대퇴사두근", "내전근"], "breathing": "엉덩이를 들어 올릴 때 내쉰다. 엉덩이를 내릴 때 들이쉰다.", "cues": ["등 패드가 날개뼈 아래에 오게 앉는다.", "골반 벨트·패드를 골반뼈 위에 고정.", "발은 골반 너비, 정강이가 위에서 수직이 되게.", "턱을 당기고 갈비뼈를 내린 채 엉덩이를 민다.", "위에서 1초 쥐어짠다."], "mistakes": ["허리를 과하게 젖혀 허리로 들기.", "발이 너무 멀어 햄스트링 위주.", "위에서 짧게 튕김."], "mind": "뒤꿈치로 바닥을 누르며 엉덩이를 천장으로. 골반 뒤로 말기(후방경사)로 끝낸다.", "setup": 40, "rx": "3세트 x 8-12회, 휴식 120초, 세트 끝 RIR 1-2 기록한 최대 중량의 70-75%로 시작 (8-12회 기준). 더블 프로그레션: 모든 세트가 12회를 목표 RIR로 채우면 다음 세션 5kg(최소 단위) 올림. 올린 뒤 하한 8회부터 다시 쌓기.", "tempo": [1, 1, 2], "sets": 3, "reps": 12, "rest": 120, "pct": 0.7, "load": "stack"}, "treadmill": {"name": "트레드밀", "en": "Treadmill", "cat": "cardio", "primary": ["대퇴사두근", "햄스트링", "종아리"], "secondary": ["대둔근", "심폐"], "breathing": "리듬에 맞춰 자연스럽게. 2걸음 들이쉬고 2걸음 내쉬기(2:2)가 시작점. 코·입 모두 사용, 숨이 차면 입으로.", "cues": ["안전 클립을 옷에 꽂고 저속에서 시작.", "몸통을 곧게, 시선은 정면.", "발은 몸 바로 아래 착지, 보폭은 짧고 빠르게.", "손잡이는 잡지 않고 팔을 자연스럽게 흔든다.", "경사 1%는 실외 달리기와 비슷한 부담."], "mistakes": ["손잡이를 잡고 매달려 걷기(소모량·자세 왜곡).", "벨트 앞쪽에서 너무 큰 보폭.", "갑자기 정지·하차."], "mind": "인클라인 걷기 시 엉덩이로 뒤로 민다는 느낌.", "setup": 30, "rx": "웜업 5분 → 본운동 20-30분 (대화 가능, 노래는 불가 = 중강도, RPE 0-10 중 4-6) → 쿨다운 5분. 유산소는 근비대용이 아님. ACSM: 중강도 주 150분(30분x5일) 또는 고강도 주 75분. 무게 대신 속도·경사로 강도 조절. 같은 RPE로 2주 이상 편하면 속도 +0.3-0.5km/h 또는 경사 +1% 중 하나만 올림."}, "stationary_bike": {"name": "실내 자전거", "en": "Stationary Bike", "cat": "cardio", "primary": ["대퇴사두근", "대둔근"], "secondary": ["햄스트링", "종아리", "심폐"], "breathing": "페달 리듬에 맞춰 일정하게. 고강도 구간은 입으로 길게 내쉰다. 코·입으로 깊게.", "cues": ["안장 높이: 페달 맨 아래에서 무릎이 약 25-35도 굽혀지는 높이(완전히 펴지지 않게).", "안장 앞뒤: 페달 3시 방향에서 무릎이 발 앞꿈치 위.", "발 볼을 페달 중앙에 두고 스트랩 고정.", "상체는 편하게, 어깨 힘 빼기."], "mistakes": ["안장이 너무 낮아 무릎 부담.", "골반이 좌우로 흔들림(안장 너무 높음).", "저항 없이 회전수만 높임."], "mind": "페달을 밀 때 둔근·대퇴사두, 끌어올릴 때 햄스트링을 의식.", "setup": 30, "rx": "웜업 5분 → 본운동 20-40분 RPE 4-6 → 쿨다운 5분. 인터벌: 30초 고강도/90초 회복 x 6-10. 유산소는 근비대용이 아님. ACSM: 중강도 주 150분(30분x5일) 또는 고강도 주 75분. 저항 레벨과 회전수로 강도 조절. 같은 시간·RPE가 편해지면 저항 레벨 +1."}, "stair_climber": {"name": "스텝밀 (천국의 계단)", "en": "Stair Climber (Stepmill)", "cat": "cardio", "primary": ["대둔근", "대퇴사두근"], "secondary": ["햄스트링", "종아리", "심폐"], "breathing": "걸음 리듬에 맞춰 일정하게. 숨이 가쁘면 속도를 낮춰 대화 가능 수준 유지.", "cues": ["난간은 균형용으로 가볍게만 잡는다.", "상체를 곧게 또는 약간 앞으로.", "발 전체로 계단을 딛고 뒤꿈치로 민다.", "낮은 레벨에서 시작해 리듬을 찾는다."], "mistakes": ["난간에 체중을 싣고 매달리기.", "발끝으로만 디뎌 종아리만 지침.", "허리를 크게 숙임."], "mind": "뒤꿈치로 계단을 밀어 엉덩이가 몸을 들어 올리는 느낌.", "setup": 20, "rx": "10-20분 RPE 5-7. 고강도라 초보는 5-10분부터. 유산소는 근비대용이 아님. ACSM: 중강도 주 150분(30분x5일) 또는 고강도 주 75분. 레벨(계단 속도)로 강도 조절. 같은 레벨로 목표 시간을 채우면 레벨 +1 또는 시간 +2분."}, "elliptical": {"name": "일립티컬", "en": "Elliptical Trainer", "cat": "cardio", "primary": ["대퇴사두근", "대둔근"], "secondary": ["햄스트링", "가슴·등·팔(핸들 사용 시)", "심폐"], "breathing": "리듬에 맞춰 일정하게. 코·입으로 깊게.", "cues": ["발 전체를 발판에 붙이고 뒤꿈치가 뜨지 않게.", "상체를 곧게, 복부에 가볍게 힘.", "움직이는 손잡이를 밀고 당겨 상체도 사용.", "저항을 걸어 '헛도는' 느낌을 없앤다."], "mistakes": ["저항 0으로 관성에만 맡김.", "상체를 앞으로 숙여 기대기.", "발끝으로만 밟음."], "mind": "뒤꿈치로 밀 때 엉덩이, 손잡이를 당길 때 등을 의식.", "setup": 20, "rx": "20-40분 RPE 4-6. 관절 충격이 적어 회복일에 적합. 유산소는 근비대용이 아님. ACSM: 중강도 주 150분(30분x5일) 또는 고강도 주 75분. 저항·경사 레벨로 강도 조절. 같은 RPE가 편하면 저항 +1."}, "rowing_machine": {"name": "로잉 머신", "en": "Rowing Machine", "cat": "cardio", "primary": ["광배근", "대퇴사두근", "대둔근"], "secondary": ["햄스트링", "척추기립근", "이두근", "후면 삼각근", "심폐"], "breathing": "다리로 밀어내는 드라이브 구간에서 내쉰다. 앞으로 돌아오는 리커버리 구간에서 들이쉰다.", "cues": ["발 스트랩은 발볼 위로 고정.", "드라이브 순서: 다리 → 몸통 → 팔.", "리커버리 순서: 팔 → 몸통 → 다리(역순).", "드라이브 1 : 리커버리 2 정도 시간 비율.", "댐퍼는 3-5에서 시작."], "mistakes": ["다리 밀기 전에 팔부터 당기기.", "등을 둥글게 말고 당기기.", "댐퍼 10으로 무겁게만 함."], "mind": "힘의 약 60%는 다리. 발판을 밀어낸다는 느낌으로 시작(British Rowing).", "setup": 30, "rx": "웜업 5분 → 15-30분 RPE 4-6 → 쿨다운. 인터벌: 250m 강하게/1분 휴식 x 6-8. 유산소는 근비대용이 아님. ACSM: 중강도 주 150분(30분x5일) 또는 고강도 주 75분. 댐퍼는 무게가 아님. 페이스(500m당 시간)로 강도 관리. 같은 RPE에서 500m 페이스를 1-2초씩 단축."}, "dumbbell_rdl": {"name": "덤벨 루마니안 데드리프트", "en": "Dumbbell Romanian Deadlift", "cat": "lower", "primary": ["햄스트링", "대둔근"], "secondary": ["척추기립근"], "load": "dumbbell", "breathing": "엉덩이를 뒤로 빼며 내려갈 때 들이쉬고, 엉덩이를 조이며 일어설 때 내쉰다.", "cues": ["발은 골반 너비, 무릎은 살짝 굽힌 채 고정.", "엉덩이를 뒤로 밀며 덤벨이 허벅지 앞을 스치듯 내려감.", "등은 끝까지 일자. 햄스트링이 당기는 지점(보통 정강이 중간)까지만.", "일어설 땐 엉덩이를 앞으로 밀며 조인다. 허리를 젖히지 않기."], "mistakes": ["허리가 둥글게 말림.", "스쿼트처럼 무릎을 많이 굽힘.", "덤벨이 몸에서 멀어짐."], "mind": "허리가 아니라 엉덩이 접기. 뒤 허벅지가 고무줄처럼 늘어나는 느낌.", "tempo": [1, 0, 3], "setup": 30, "rx": ""}, "back_extension": {"name": "백 익스텐션", "en": "45° Back Extension", "cat": "lower", "primary": ["척추기립근", "대둔근"], "secondary": ["햄스트링"], "load": "body", "breathing": "내려갈 때 들이쉬고, 올라올 때 내쉰다.", "cues": ["패드는 골반뼈 바로 아래에 오게.", "팔은 가슴 앞에 교차.", "엉덩이를 접어 내려갔다가 몸이 일직선이 될 때까지만 올라옴.", "맨 위에서 엉덩이 1초 조이기."], "mistakes": ["올라올 때 허리를 과하게 젖힘.", "반동으로 튕기기."], "mind": "허리보다 엉덩이로 몸을 들어 올린다.", "tempo": [1, 1, 2], "setup": 20, "rx": ""}, "crunch_machine": {"name": "크런치 머신", "en": "Ab Crunch Machine", "cat": "core", "primary": ["복직근"], "secondary": ["복사근"], "load": "stack", "breathing": "몸을 말며 끝까지 내쉬고, 돌아올 때 들이쉰다.", "cues": ["시트 높이: 손잡이가 어깨 근처.", "팔로 당기지 말고 갈비뼈를 골반 쪽으로 말기.", "돌아올 때 무게를 다 내려놓지 않기."], "mistakes": ["팔 힘으로 당김.", "엉덩이로 들썩이며 반동."], "mind": "명치를 배꼽 쪽으로 접는 느낌.", "tempo": [1, 1, 2], "setup": 20, "rx": ""}, "plank": {"name": "플랭크", "en": "Plank", "cat": "core", "primary": ["복횡근", "복직근"], "secondary": ["둔근", "어깨"], "load": "body", "hold": 40, "breathing": "숨 참지 말고 짧게 들이쉬고 길게 내쉬기를 반복.", "cues": ["팔꿈치는 어깨 바로 아래.", "머리부터 발뒤꿈치까지 일직선.", "엉덩이와 배를 동시에 조인다."], "mistakes": ["허리가 처짐.", "엉덩이가 너무 올라감."], "mind": "배꼽을 척추 쪽으로 당긴 채 버티기.", "tempo": [1, 0, 1], "setup": 10, "rx": ""}, "hanging_leg_raise": {"name": "행잉 레그 레이즈", "en": "Hanging Leg Raise", "cat": "core", "primary": ["복직근 하부", "장요근"], "secondary": ["복사근"], "load": "body", "breathing": "다리를 올리며 내쉬고, 내리며 들이쉰다.", "cues": ["철봉에 매달리거나 팔꿈치 거치대(캡틴 체어) 사용.", "무릎을 굽혀 가슴 쪽으로 올리기부터. 익숙하면 다리 펴기.", "내릴 때 흔들리지 않게 천천히."], "mistakes": ["몸을 흔들어 반동.", "허리만 꺾고 골반은 안 말림."], "mind": "골반을 위로 말아 올린다는 느낌.", "tempo": [1, 0, 2], "setup": 15, "rx": ""}, "cable_woodchop": {"name": "케이블 우드찹", "en": "Cable Woodchop", "cat": "core", "primary": ["복사근"], "secondary": ["복직근", "어깨"], "load": "stack", "breathing": "대각선으로 당기며 내쉬고, 돌아오며 들이쉰다.", "cues": ["도르래는 어깨 높이 이상. 옆으로 서서 두 손으로 손잡이.", "팔은 거의 편 채, 몸통을 돌려 반대쪽 무릎 아래로.", "골반과 무릎은 같이 살짝 돌아가도 됨. 허리만 비틀지 않기."], "mistakes": ["팔로만 당김.", "너무 무거워 허리가 비틀림."], "mind": "갈비뼈 옆을 반대쪽 골반으로 끌어당긴다.", "tempo": [1, 0, 2], "setup": 20, "rx": ""}}, "stretches": {"arm_circles": {"name": "팔 돌리기(앞/뒤)", "mode": "reps", "n": 10, "sets": 1, "rest": 10, "side": false, "cue": "작은 원에서 큰 원으로, 앞뒤 각 10회", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기", "anim": "armCircle"}, "band_pull_apart": {"name": "밴드 풀어파트", "mode": "reps", "n": 15, "sets": 1, "rest": 10, "side": false, "cue": "팔을 편 채 견갑을 모으며 밴드를 가슴 앞에서 벌린다", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "scapular_wall_slide": {"name": "월 슬라이드", "mode": "reps", "n": 10, "sets": 1, "rest": 10, "side": false, "cue": "등·팔꿈치를 벽에 붙인 채 팔을 천천히 위아래로", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "thoracic_rotation": {"name": "흉추 회전(오픈북)", "mode": "reps", "n": 8, "sets": 1, "rest": 10, "side": true, "cue": "옆으로 누워 위쪽 팔을 반대편으로 열며 시선이 손을 따라감, 좌우 각 8회", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "pushup_plus": {"name": "푸시업 플러스(무릎 가능)", "mode": "reps", "n": 10, "sets": 1, "rest": 10, "side": false, "cue": "푸시업 끝에서 등을 한 번 더 밀어 견갑을 벌린다", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "leg_swing_front": {"name": "레그 스윙(앞뒤)", "mode": "reps", "n": 10, "sets": 1, "rest": 10, "side": true, "cue": "벽을 잡고 다리를 앞뒤로 크게, 좌우 각 10회", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기", "anim": "legSwing"}, "leg_swing_side": {"name": "레그 스윙(좌우)", "mode": "reps", "n": 10, "sets": 1, "rest": 10, "side": true, "cue": "몸 앞으로 다리를 좌우로 흔든다, 좌우 각 10회", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기", "anim": "legSwing"}, "bodyweight_squat": {"name": "맨몸 스쿼트", "mode": "reps", "n": 12, "sets": 1, "rest": 10, "side": false, "cue": "무릎은 발끝 방향, 편한 깊이까지 천천히", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "glute_bridge": {"name": "글루트 브릿지", "mode": "reps", "n": 12, "sets": 1, "rest": 10, "side": false, "cue": "엉덩이를 꽉 쥐며 들어 1초 정지", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "walking_lunge": {"name": "워킹 런지", "mode": "reps", "n": 8, "sets": 1, "rest": 10, "side": true, "cue": "상체 세우고 뒷무릎이 바닥 가까이, 좌우 각 8회", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "ankle_rocks": {"name": "발목 앞뒤 흔들기", "mode": "reps", "n": 10, "sets": 1, "rest": 10, "side": true, "cue": "한 발 앞에 두고 무릎을 발끝 너머로 밀었다 뺀다, 좌우 각 10회", "kind": "dynamic", "breathing": "동작에 맞춰 리듬 있게 숨쉬기. 참지 않기"}, "doorway_chest_stretch": {"name": "문틀 가슴 스트레칭", "mode": "hold", "n": 25, "sets": 2, "rest": 10, "side": false, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2, "anim": "chest"}, "cross_body_shoulder": {"name": "팔 가로 당기기(후면 어깨)", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2}, "lat_stretch": {"name": "광배 스트레칭(기둥 잡고 엉덩이 빼기)", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2, "anim": "lat"}, "overhead_triceps": {"name": "오버헤드 삼두 스트레칭", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2}, "upper_trap_stretch": {"name": "목 옆 스트레칭", "mode": "hold", "n": 20, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기"}, "standing_quad": {"name": "선 자세 대퇴사두 스트레칭", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2, "anim": "quad"}, "seated_hamstring": {"name": "앉아서 햄스트링 스트레칭", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2, "anim": "hamstring"}, "figure_four_glute": {"name": "누워서 4자 둔근 스트레칭", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2}, "kneeling_hip_flexor": {"name": "무릎 꿇고 고관절 굴곡근 스트레칭", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2, "anim": "hipFlexor"}, "wall_calf": {"name": "벽 종아리 스트레칭", "mode": "hold", "n": 25, "sets": 1, "rest": 10, "side": true, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기", "rounds": 2, "anim": "calf"}, "butterfly_adductor": {"name": "나비 자세 내전근", "mode": "hold", "n": 30, "sets": 1, "rest": 10, "side": false, "cue": "통증 없이 당기는 느낌까지만. 반동 금지", "kind": "static", "breathing": "코로 들이쉬고 입으로 길게 내쉬며 조금씩 더 늘리기"}}, "days": {"upperA": {"label": "상체A", "cat": "upper", "warmup": {"cardio": {"id": "treadmill", "min": 5, "note": "가볍게 5~5.5km/h, 경사 3~5%. 대화 가능한 강도"}, "stretches": ["arm_circles", "band_pull_apart", "thoracic_rotation", "pushup_plus"]}, "main": [{"id": "chest_press_machine", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "lat_pulldown", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "shoulder_press_machine", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "seated_cable_row", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "cable_triceps_pushdown", "sets": 2, "reps": 15, "lo": 10, "rest": 60}, {"id": "cable_machine_biceps_curl", "sets": 2, "reps": 15, "lo": 10, "rest": 60}], "core": [{"id": "crunch_machine", "sets": 3, "reps": 15, "lo": 15, "rest": 45}, {"id": "plank", "sets": 3, "reps": 1, "lo": 1, "rest": 45}], "cardio": {"id": "treadmill", "min": 10, "note": "경사 걷기 10분. 경사 10~12%, 5km/h. 숨차지만 대화 가능"}, "cooldown": ["doorway_chest_stretch", "lat_stretch", "cross_body_shoulder", "overhead_triceps"]}, "lowerA": {"label": "하체A", "cat": "lower", "warmup": {"cardio": {"id": "stationary_bike", "min": 5, "note": "낮은 저항으로 가볍게. 다리 데우기"}, "stretches": ["leg_swing_front", "leg_swing_side", "bodyweight_squat", "glute_bridge"]}, "main": [{"id": "leg_press", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "leg_extension", "sets": 3, "reps": 15, "lo": 10, "rest": 60}, {"id": "leg_curl", "sets": 3, "reps": 15, "lo": 10, "rest": 60}, {"id": "hip_adduction_machine", "sets": 2, "reps": 15, "lo": 10, "rest": 60}, {"id": "hip_abduction_machine", "sets": 2, "reps": 15, "lo": 10, "rest": 60}, {"id": "calf_raise_machine", "sets": 3, "reps": 15, "lo": 12, "rest": 60}], "core": [{"id": "crunch_machine", "sets": 3, "reps": 15, "lo": 15, "rest": 45}, {"id": "plank", "sets": 3, "reps": 1, "lo": 1, "rest": 45}], "cardio": {"id": "treadmill", "min": 10, "note": "경사 걷기 10분. 경사 10~12%, 5km/h. 숨차지만 대화 가능"}, "cooldown": ["seated_hamstring", "standing_quad", "kneeling_hip_flexor", "wall_calf", "figure_four_glute"]}, "upperB": {"label": "상체B", "cat": "upper", "warmup": {"cardio": {"id": "treadmill", "min": 5, "note": "가볍게 5~5.5km/h, 경사 3~5%. 대화 가능한 강도"}, "stretches": ["arm_circles", "band_pull_apart", "thoracic_rotation", "pushup_plus"]}, "main": [{"id": "incline_chest_press_machine", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "assisted_pullup_dip_machine", "sets": 3, "reps": 10, "lo": 6, "rest": 90}, {"id": "pec_deck_fly", "sets": 3, "reps": 15, "lo": 10, "rest": 60}, {"id": "rear_delt_fly_machine", "sets": 3, "reps": 15, "lo": 12, "rest": 60}, {"id": "lateral_raise_machine", "sets": 3, "reps": 15, "lo": 12, "rest": 60}, {"id": "cable_face_pull", "sets": 2, "reps": 15, "lo": 12, "rest": 60}], "core": [{"id": "hanging_leg_raise", "sets": 3, "reps": 10, "lo": 10, "rest": 45}, {"id": "cable_woodchop", "sets": 4, "reps": 12, "lo": 12, "rest": 30, "side": true}], "cardio": {"id": "treadmill", "min": 10, "note": "경사 걷기 10분. 경사 10~12%, 5km/h. 숨차지만 대화 가능"}, "cooldown": ["doorway_chest_stretch", "lat_stretch", "cross_body_shoulder", "overhead_triceps"]}, "lowerB": {"label": "하체B", "cat": "lower", "warmup": {"cardio": {"id": "stationary_bike", "min": 5, "note": "낮은 저항으로 가볍게. 다리 데우기"}, "stretches": ["leg_swing_front", "leg_swing_side", "bodyweight_squat", "glute_bridge"]}, "main": [{"id": "hack_squat_machine", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "dumbbell_rdl", "sets": 3, "reps": 12, "lo": 8, "rest": 90}, {"id": "leg_curl", "sets": 3, "reps": 15, "lo": 10, "rest": 60}, {"id": "hip_thrust_machine", "sets": 3, "reps": 12, "lo": 10, "rest": 60}, {"id": "back_extension", "sets": 2, "reps": 15, "lo": 12, "rest": 60}, {"id": "calf_raise_machine", "sets": 3, "reps": 15, "lo": 12, "rest": 60}], "core": [{"id": "hanging_leg_raise", "sets": 3, "reps": 10, "lo": 10, "rest": 45}, {"id": "cable_woodchop", "sets": 4, "reps": 12, "lo": 12, "rest": 30, "side": true}], "cardio": {"id": "treadmill", "min": 10, "note": "경사 걷기 10분. 경사 10~12%, 5km/h. 숨차지만 대화 가능"}, "cooldown": ["seated_hamstring", "standing_quad", "kneeling_hip_flexor", "wall_calf", "figure_four_glute"]}}, "guide": [{"title": "세트·반복·휴식", "points": ["시작 10세트/근육/주(ACSM 2026 근비대 권장 ~10세트, Schoenfeld 2017: 10+세트가 5-9세트보다 유리). 4-6주 적응 후 12-16세트까지 점진 증가. 20세트 이상은 초중급자에게 불필요(수확체감, Pelland 2024 프리프린트).", "머신 기본 8-12회, 고립운동(레터럴·종아리·레그익스텐션 등) 12-15회. 근비대는 6-30회 범위에서 실패 근처까지 하면 비슷하게 일어남.", "복합 머신(체스트프레스·레그프레스·풀다운·로우) 90-180초, 고립운동 60-90초. 긴 휴식(약 3분)이 볼륨 유지에 유리(Schoenfeld 2016), 짧은 휴식도 효과는 있음(Grgic 2017)."]}, {"title": "얼마나 힘들게", "points": ["RIR 1-3(실패 1-3회 전 종료). 마지막 세트·고립운동은 RIR 0-1 허용. 실패 훈련의 이점은 작음(Refalo 2023). 초보 첫 2주는 RIR 3으로 자세 학습.", "RIR = 세트를 멈췄을 때 '더 할 수 있었던 횟수'. 실패 직전(0-2)과 실패의 근비대 차이는 작다(Refalo 2023)."]}, {"title": "무게 올리는 법", "points": ["더블 프로그레션: 목표 반복 범위 상한(예 12회)을 전 세트 RIR 1-2로 달성하면 다음 세션 중량 1단계(머신 핀 1칸, 약 2.5-5%) 증가 후 하한(8회)부터 다시. 정체 2주 지속 시 세트 1개 추가 또는 6-8주마다 1주 디로드(볼륨 50%).", "NSCA 표: 12회≈70%, 10회≈75%, 8회≈80%, 6회≈85% (개인·종목별 편차 큼)."]}, {"title": "속도와 호흡", "points": ["올리기 1-2초, 내리기 2-3초, 수축 지점 0-1초 정지(약 4초/회). 0.5-8초 범위면 근비대 차이 없음(Schoenfeld 2015), 10초 이상 초저속은 비권장.", "기본은 힘쓸 때(동심성) 내쉬고, 내릴 때(편심성) 들이쉰다. 아주 무거운 스쿼트류는 들이쉰 숨을 잡아 복압을 만든 뒤 어려운 구간을 지나 내쉰다. 고혈압이면 숨 참기 금지."]}, {"title": "12월 운영 방식", "points": ["주 4회: 월 상체A · 화 하체A · 목 상체B · 토 하체B. 밀리면 순서(상A→하A→상B→하B)만 유지.", "쉬는 시간 60~90초. 매번 코어 2종목, 마무리 경사 걷기 10분, 정적 스트레칭 25초 × 2회 양쪽.", "무게 눈금(모든 머신 공통): 5·10·15·20·25·32·40·47·55·62·70·78·85·92·100kg. 시작은 노트 최대보다 한 칸 아래. 3세트 모두 상한 횟수를 채우면 다음에 한 칸 위, 올린 첫 세트가 8회 미만이면 원래 칸으로."]}, {"title": "상체·하체 나누기", "points": ["상체/하체 교대(A=상체, B=하체). 주 4일 권장(예: 월 상체·화 하체·목 상체·금 하체) → 각 근육 주 2회(Schoenfeld 2016: 주 2회 > 1회). 시간이 없으면 주 3일로 A-B-A / 다음 주 B-A-B 순환. 같은 부위 사이 최소 48시간."]}, {"title": "워밍업과 스트레칭", "points": ["운동 전 정적 스트레칭은 근육당 60초 미만이면 근력 저하가 1-2%로 미미(Behm 2016, Kay & Blazevich 2012). 60초 초과 시 의미 있는 감소. 그래서 운동 전엔 동적 위주, 정적은 필요 부위만 짧게(15-30초), 긴 정적 스트레칭은 운동 후로.", "그날 첫 복합운동(체스트프레스/레그프레스) 전에 작업중량 40-50% x10회, 60-70% x5회(1-2세트, 휴식 60초). 이후 같은 부위 운동은 50% x8회 1세트면 충분."]}, {"title": "유산소는 언제", "points": ["웨이트 후 유산소 권장. 메타분석상 근비대 자체는 순서 영향 거의 없지만(Eddens 2018), 하체 근력은 웨이트 먼저가 유리(Eddens 2018, Murlasits 2018). 유산소+근력 병행은 근비대를 크게 방해하지 않으며(Schumann 2022), 달리기보다 자전거·걷기가 간섭이 적음(Lundberg 2022). 하체날 고강도 유산소는 피하거나 다른 날로, 가능하면 6시간 이상 떼면 더 좋음.", "ACSM·미국 신체활동 가이드라인: 주 150-300분 보통 강도 또는 75-150분 고강도(혼합 가능), 주 전반에 분산. 근력운동 주 2일 이상 별도. 이 루틴 기준: 상체날 20분x2 + 하체날 10분x2 + 휴식일 1-2회 30-45분 = 약 130-150분."]}, {"title": "쉬는 날 유산소", "points": ["빠르게 걷기 30-45분(야외 또는 트레드밀 5.5-6km/h)", "실내 자전거 30분 보통 강도", "트레드밀 5km 달리기/걷기 인터벌(주 1회, 아래 example_goal)", "일립티컬 또는 로잉 머신 20-30분"]}, {"title": "트레드밀 5km 30분 목표", "points": ["트레드밀 5km 30분 이내(평균 10km/h) 8-10주 계획: 1-2주 걷기3분/조깅2분(8km/h) 반복 30분, 3-4주 걷기2분/조깅3분(8.5km/h), 5-6주 조깅 20분 연속(8.5-9km/h), 7-8주 5km 연속(9km/h, 약 33분), 9-10주 마지막 1km씩 10-11km/h로 올려 30분 이내 도전. 주 1-2회만, 하체 웨이트 다음날은 피한다. 주당 거리·시간 증가는 10% 이내."]}], "defaults": {"upper": {"tempo": [1, 0, 3], "pct": 0.7, "setup": 30, "breathing": "기본은 힘쓸 때(동심성) 내쉬고, 내릴 때(편심성) 들이쉰다. 아주 무거운 스쿼트류는 들이쉰 숨을 잡아 복압을 만든 뒤 어려운 구간을 지나 내쉰다. 고혈압이면 숨 참기 금지.", "primary": [], "cues": ["시트·손잡이를 관절 축에 맞추고 시작", "끝까지 통제하며 천천히 내리기"]}, "lower": {"tempo": [1, 0, 3], "pct": 0.7, "setup": 40, "breathing": "기본은 힘쓸 때(동심성) 내쉬고, 내릴 때(편심성) 들이쉰다. 아주 무거운 스쿼트류는 들이쉰 숨을 잡아 복압을 만든 뒤 어려운 구간을 지나 내쉰다. 고혈압이면 숨 참기 금지.", "primary": [], "cues": ["시트·패드를 관절 축에 맞추고 시작", "무릎은 발끝 방향, 반동 금지"]}}, "sources": ["https://dxpprod.nsca.com/contentassets/61d813865e264c6e852cadfe247eae52/nsca_training_load_chart.pdf", "https://pubmed.ncbi.nlm.nih.gov/19204579/", "https://acsm.org/wp-content/uploads/2026/03/Pronouncement-ppt-deck_resistance-training-ps.pdf", "https://pubmed.ncbi.nlm.nih.gov/26605807/", "https://pubmed.ncbi.nlm.nih.gov/35622106/", "https://www.strongerbyscience.com/rest-times-for-muscle-growth/", "https://pubmed.ncbi.nlm.nih.gov/25601394/", "https://pubmed.ncbi.nlm.nih.gov/36334240/", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9935748", "https://pubmed.ncbi.nlm.nih.gov/33009197/", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7969179", "https://exrx.net/WeightExercises/PectoralSternal/LVChestPress", "https://exrx.net/WeightExercises/PectoralClavicular/LVInclineChestPress", "https://www.acefitness.org/resources/everyone/exercise-library/188/seated-chest-press/", "https://pubmed.ncbi.nlm.nih.gov/23222073/", "https://pubmed.ncbi.nlm.nih.gov/7741618/", "https://acsm.org/wp-content/uploads/2025/02/Exercise-intensity-infographic-PDF.pdf", "https://www.acsm.org/education-resources/physical-activity-guidelines", "https://www.concept2.com/technique", "https://www.britishrowing.org/indoor-rowing/go-row-indoor/how-to-indoor-row/british-rowing-technique/", "https://pubmed.ncbi.nlm.nih.gov/27433992/", "https://researchgate.net/profile/Brad-Schoenfeld/publication/305455324_Dose-response_relationship_between_weekly_resistance_training_volume_and_increases_in_muscle_mass_A_systematic_review_and_meta-analysis/links/59dc0269458515e9ab4527d6/Dose-response-relationship-between-weekly-resistance-training-volume-and-increases-in-muscle-mass-A-systematic-review-and-meta-analysis.pdf", "https://pmc.ncbi.nlm.nih.gov/articles/PMC8884877", "https://sportrxiv.org/index.php/server/preprint/view/460", "https://pubmed.ncbi.nlm.nih.gov/27102172/", "https://pubmed.ncbi.nlm.nih.gov/26605807/", "https://pubmed.ncbi.nlm.nih.gov/19811949/", "https://pubmed.ncbi.nlm.nih.gov/28641044/", "https://pubmed.ncbi.nlm.nih.gov/25601394/", "https://pubmed.ncbi.nlm.nih.gov/36334240/", "https://acsm.org/resistance-training-guidelines-update-2026/", "https://www.acsm.org/education-resources/physical-activity-guidelines", "https://pubmed.ncbi.nlm.nih.gov/21659901/", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6895680/", "https://pubmed.ncbi.nlm.nih.gov/22316148/", "https://pubmed.ncbi.nlm.nih.gov/28917030/", "https://pubmed.ncbi.nlm.nih.gov/28783467/", "https://link.springer.com/article/10.1007/s40279-021-01587-7", "https://link.springer.com/doi/10.1007/s40279-022-01688-x"]};
+
+/* ---------- 작은 유틸 ---------- */
+const $ = (id) => document.getElementById(id);
+const log = { warn: (...a) => { try { console.warn('[gym]', ...a); } catch (_) {} } };
+
+/**
+ * 고유어 수사로 바꿈 (1→하나). 60 넘으면 아라비아 숫자 그대로.
+ * @param {number} n
+ * @returns {string}
+ */
+function koCount(n) {
+  const ones = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
+  const tens = ['', '열', '스물', '서른', '마흔', '쉰'];
+  if (n <= 0 || n >= 60) return String(n);
+  const t = Math.floor(n / 10), o = n % 10;
+  if (t === 2 && o === 0) return '스물';
+  return tens[t] + ones[o];
+}
+
+/**
+ * 초를 mm:ss 로.
+ * @param {number} s
+ * @returns {string}
+ */
+function mmss(s) {
+  s = Math.max(0, Math.round(s));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+/**
+ * 토스트 표시.
+ * @param {string} msg
+ */
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+/* ---------- 저장소: db 우선, 없으면 localStorage ---------- */
+// nextIdx: LIB.rotation 안의 다음 루틴 위치. 12/2 상체A 를 마쳤으므로 하체A(1)부터
+const DEFAULT_PROFILE = { nextIdx: 1, rate: 1.0, tempo: 1.0, machines: {}, custom: [] };
+const Store = {
+  profile: structuredClone(DEFAULT_PROFILE),
+  ref: null, logs: null, assets: null, ready: false, writing: Promise.resolve(),
+  /** 로컬 캐시를 먼저 읽고, db 가 응답하면 덮어씀. */
+  async init() {
+    try { const raw = localStorage.getItem('gym.profile'); if (raw) Object.assign(this.profile, JSON.parse(raw)); } catch (_) {}
+    if (!window.claude?.use) return;
+    try {
+      const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+      this.assets = await claude.use('assets');
+      const uid = user ? await user.id() : null;
+      if (!db || !uid) return;
+      this.ref = db.doc('data/users/' + uid + '/profile');
+      this.logs = this.ref.collection('logs');
+      const snap = await this.ref.get();
+      if (snap.exists) this.profile = Object.assign(structuredClone(DEFAULT_PROFILE), snap.data());
+      this.ready = true;
+      this.cacheLocal();
+    } catch (e) { log.warn('db init', e); }
+  },
+  cacheLocal() { try { localStorage.setItem('gym.profile', JSON.stringify(this.profile)); } catch (_) {} },
+  /** 프로필 전체 저장. 같은 문서에 동시에 두 번 쓰지 않도록 직렬화함. */
+  save() {
+    this.cacheLocal();
+    if (!this.ref) return Promise.resolve();
+    const body = JSON.parse(JSON.stringify(this.profile));
+    this.writing = this.writing.then(() => this.ref.set(body)).catch((e) => { log.warn('save', e); toast('저장 실패: 인터넷 연결을 확인해 주세요'); });
+    return this.writing;
+  },
+  /** @param {object} entry 세션 기록 */
+  async addLog(entry) {
+    try { const arr = JSON.parse(localStorage.getItem('gym.logs') || '[]'); arr.unshift(entry); localStorage.setItem('gym.logs', JSON.stringify(arr.slice(0, 60))); } catch (_) {}
+    if (!this.logs) return;
+    try { await this.logs.doc(entry.id).set(entry); } catch (e) { log.warn('log', e); toast('기록 저장 실패'); }
+  },
+  /** @returns {Promise<object[]>} 최근 기록 */
+  async listLogs() {
+    if (this.logs) {
+      try { const s = await this.logs.orderBy('ts', 'desc').limit(40).get(); return s.docs.map((d) => d.data()); } catch (e) { log.warn('list', e); }
+    }
+    try { return JSON.parse(localStorage.getItem('gym.logs') || '[]'); } catch (_) { return []; }
+  },
+};
+
+/* ---------- 음성 ---------- */
+const Voice = {
+  synth: window.speechSynthesis || null, ko: null, tts: null, unlocked: false,
+  init() {
+    const pick = () => {
+      const vs = this.synth ? this.synth.getVoices() : [];
+      this.ko = vs.find((v) => /ko[-_]KR/i.test(v.lang) && /google/i.test(v.name)) || vs.find((v) => /^ko/i.test(v.lang)) || null;
+    };
+    if (this.synth) { pick(); this.synth.addEventListener?.('voiceschanged', pick); }
+    if (window.claude?.use) claude.use('tts').then((t) => { this.tts = t; }).catch(() => {});
+  },
+  /** 사용자 탭 안에서 한 번 호출해 모바일 음성 잠금을 풂. */
+  unlock() {
+    if (this.unlocked || !this.synth) return;
+    const u = new SpeechSynthesisUtterance(' '); u.volume = 0; this.synth.speak(u); this.unlocked = true;
+  },
+  /**
+   * 말하기. 카운트처럼 박자가 중요한 건 flush=true 로 앞 발화를 끊고 즉시 말함.
+   * @param {string} text
+   * @param {{flush?: boolean}} [opt]
+   */
+  say(text, opt = {}) {
+    const rate = Store.profile.rate || 1;
+    if (this.synth && (this.ko || !this.tts)) {
+      if (opt.flush) this.synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; if (this.ko) u.voice = this.ko; u.rate = rate;
+      this.synth.speak(u);
+      return;
+    }
+    if (this.tts) this.tts.speak(text, { language: 'ko', rate }).catch(() => {});
+  },
+  stop() { try { this.synth?.cancel(); } catch (_) {} try { this.tts?.stop().catch(() => {}); } catch (_) {} },
+};
+
+/* 삐 소리: 휴식 3·2·1 */
+let actx = null;
+/**
+ * @param {number} freq
+ * @param {number} ms
+ */
+function beep(freq = 880, ms = 140) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = freq; g.gain.value = 0.18;
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + ms / 1000);
+  } catch (_) {}
+}
+
+/* 화면 켜둠 + 전체화면 */
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (_) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active) keepAwake(); });
+function goFullscreen() { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); } catch (_) {} }
+
+/* ---------- 운동 데이터 해석 ---------- */
+/**
+ * 라이브러리 + 사용자 추가 머신을 합친 운동 정의.
+ * @param {string} id
+ * @returns {object|null}
+ */
+function exDef(id) {
+  if (LIB.exercises[id]) return LIB.exercises[id];
+  const c = Store.profile.custom.find((x) => x.id === id);
+  if (!c) return null;
+  const base = c.cat === 'lower' ? LIB.defaults.lower : LIB.defaults.upper;
+  return Object.assign({}, base, { name: c.name, en: '', cat: c.cat, custom: true });
+}
+
+/** @param {string} id */
+function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }
+
+/**
+ * 머신이 '우리 헬스장에 있음' 인지. 기본값은 있음.
+ * @param {string} id
+ */
+function isOn(id) {
+  const m = machineOf(id);
+  if (m.on !== undefined) return m.on;
+  const d = LIB.exercises[id];
+  return !(d && d.extra);
+}
+
+/**
+ * 무게 눈금에서 kg 이하 가장 큰 칸의 위치. 눈금보다 작으면 -1.
+ * @param {number} kg
+ * @returns {number}
+ */
+function rungIdx(kg) {
+  let i = -1;
+  LIB.ladder.forEach((v, k) => { if (v <= kg + 0.01) i = k; });
+  return i;
+}
+
+/**
+ * 눈금 한 칸 위/아래. 눈금 사이 값이면 위는 다음 칸, 아래는 바로 아래 칸.
+ * @param {number} kg
+ * @param {1|-1} dir
+ * @returns {number}
+ */
+function stepRung(kg, dir) {
+  const L = LIB.ladder, i = rungIdx(kg);
+  const exact = i >= 0 && Math.abs(L[i] - kg) < 0.01;
+  const j = dir > 0 ? i + 1 : exact ? i - 1 : i;
+  return L[Math.max(0, Math.min(L.length - 1, j))];
+}
+
+/**
+ * 작업 무게. 저장된 작업 무게 > 노트 최대보다 한 칸 아래.
+ * @param {string} id
+ * @returns {{kg: number|null, how: string, body?: boolean}}
+ */
+function workKg(id) {
+  const m = machineOf(id), d = exDef(id);
+  if (!d) return { kg: null, how: '' };
+  if (d.load === 'body') return { kg: null, how: '맨몸 운동', body: true };
+  if (m.work) return { kg: m.work, how: d.load === 'assist' ? '보조 무게(가벼울수록 어려움)' : '저장된 작업 무게' };
+  if (d.load === 'dumbbell') return { kg: null, how: '덤벨 무게는 첫날 8~12회가 되는 걸로 고르고 머신·무게에 적어 주세요' };
+  if (d.load === 'assist') return { kg: null, how: '보조 무게는 넉넉하게 시작. 10회를 채우면 한 칸씩 줄임' };
+  if (!m.max) return { kg: null, how: '첫 주 측정: 12회 하면 2~3개 남는 칸을 찾고 끝나면 적어 주세요' };
+  const i = rungIdx(m.max);
+  return { kg: LIB.ladder[Math.max(0, i - 1)], how: '노트 최대 ' + m.max + 'kg 보다 한 칸 아래에서 시작' };
+}
+
+/**
+ * 반복 1회 시간(초). 템포(올림-멈춤-내림) 합에 속도 설정 곱함.
+ * @param {object} def
+ */
+function repSec(def) {
+  const t = def.tempo || [1, 0, 2];
+  return (t[0] + t[1] + t[2]) * (Store.profile.tempo || 1);
+}
+
+/** @returns {string} 다음에 할 루틴 키 (upperA 등) */
+function curDayKey() {
+  const r = LIB.rotation, i = Number(Store.profile.nextIdx);
+  return r[(Number.isInteger(i) && i >= 0 ? i : 1) % r.length];
+}
+
+/**
+ * 루틴 키 → 표시 이름. 예전 기록(upper/lower)도 처리.
+ * @param {string} k
+ */
+function dayLabel(k) {
+  return (LIB.days[k] && LIB.days[k].label) || (k === 'upper' ? '상체' : k === 'lower' ? '하체' : k);
+}
+
+/**
+ * 오늘 계획을 단계 배열로 펼침.
+ * @param {'upper'|'lower'} day
+ * @returns {object[]}
+ */
+function buildPlan(day) {
+  const P = LIB.days[day], steps = [], cat = P.cat;
+  const cardio = (c, phase) => {
+    if (!c || !isOn(c.id)) return;
+    const d = exDef(c.id);
+    steps.push({ kind: 'cardio', id: c.id, phase, name: d.name, min: c.min, note: c.note, sets: 1 });
+  };
+  const stretch = (sid, phase) => {
+    const s = LIB.stretches[sid]; if (!s) return;
+    const rounds = s.rounds || 1;
+    const sets = s.side ? 2 * rounds : (s.rounds || s.sets || 1);
+    steps.push({ kind: 'stretch', id: sid, phase, name: s.name, mode: s.mode, n: s.n, sets, side: !!s.side, rest: s.side ? 5 : (s.rest ?? 10) });
+  };
+  cardio(P.warmup.cardio, '워밍업');
+  P.warmup.stretches.forEach((s) => stretch(s, '워밍업'));
+  const main = P.main.filter((m) => exDef(m.id) && isOn(m.id)).map((m) => Object.assign({}, m));
+  Object.keys(LIB.exercises).forEach((id) => {
+    const d = LIB.exercises[id];
+    if (d.extra && d.cat === cat && isOn(id)) main.push({ id, sets: d.sets, reps: d.reps, lo: 8, rest: d.rest });
+  });
+  Store.profile.custom.filter((c) => c.cat === cat && isOn(c.id)).forEach((c) => main.push({ id: c.id, sets: 3, reps: 12, lo: 8, rest: 90 }));
+  main.forEach((m, i) => {
+    const d = exDef(m.id);
+    steps.push({ kind: 'lift', id: m.id, phase: '본운동', name: d.name, sets: m.sets, reps: m.reps, lo: m.lo || 8, rest: m.rest, warmupSet: i === 0 });
+  });
+  (P.core || []).filter((m) => isOn(m.id)).forEach((m) => {
+    const d = exDef(m.id);
+    steps.push({ kind: 'lift', id: m.id, phase: '코어', name: d.name, sets: m.sets, reps: m.reps, lo: m.lo || 8, rest: m.rest, side: !!m.side, hold: d.hold || 0 });
+  });
+  cardio(P.cardio, '유산소');
+  P.cooldown.forEach((s) => stretch(s, '마무리'));
+  return steps;
+}
+
+/**
+ * 단계 예상 소요 시간(초). 휴식·세팅 포함.
+ * @param {object} st
+ */
+function stepSec(st) {
+  if (st.kind === 'cardio') return st.min * 60 + 60;
+  if (st.kind === 'stretch') {
+    const one = st.mode === 'hold' ? st.n : st.n * 2;
+    return one * st.sets + st.rest * (st.sets - 1) + 8;
+  }
+  const d = exDef(st.id);
+  const work = st.hold ? st.hold : st.reps * repSec(d);
+  return st.sets * work + (st.sets - 1) * st.rest + (d.setup || 60) + 60;
+}
+
+/* ---------- 세션 상태기계 ---------- */
+const S = {
+  active: false, day: 'upperA', steps: [], i: 0, set: 1, mode: 'intro',
+  t0: 0, dur: 0, pausedAt: 0, lastTick: -1, startedAt: 0, results: {}, timer: null, repDone: 0,
+};
+
+/** 현재 단계 */
+const cur = () => S.steps[S.i];
+
+/**
+ * 세트 라벨 (좌우 스트레칭이면 왼쪽/오른쪽).
+ * @param {object} st
+ * @param {number} set
+ */
+function setLabel(st, set) {
+  if (st.side) return (set % 2 ? '왼쪽' : '오른쪽') + (st.sets > 2 ? ' ' + Math.ceil(set / 2) + '회차' : '');
+  return set + '세트';
+}
+
+function startSession() {
+  Voice.unlock(); goFullscreen(); keepAwake();
+  S.day = curDayKey();
+  S.steps = buildPlan(S.day);
+  if (!S.steps.length) { toast('켜진 머신이 없습니다. 머신·무게에서 켜 주세요'); return; }
+  S.active = true; S.i = 0; S.results = {}; S.startedAt = Date.now();
+  show('session');
+  Voice.say('오늘은 ' + dayLabel(S.day) + ' 하는 날입니다. 먼저 몸을 데우고 스트레칭부터 합니다.', { flush: true });
+  enterIntro(true);
+  clearInterval(S.timer); S.timer = setInterval(tick, 100);
+}
+
+/**
+ * 단계 안내 화면 진입.
+ * @param {boolean} [quiet] 첫 안내는 위에서 이미 말했으면 이어서만 말함
+ */
+function enterIntro(quiet) {
+  const st = cur();
+  S.mode = 'intro'; S.set = 1;
+  const d = st.kind === 'stretch' ? LIB.stretches[st.id] : exDef(st.id);
+  let speech = '';
+  if (st.kind === 'lift') {
+    const w = workKg(st.id), mins = Math.round(stepSec(st) / 60);
+    speech = '다음은 ' + st.name + '. ' + (w.kg ? w.kg + '킬로, ' : '') + (st.hold ? st.hold + '초 ' : st.reps + '회 ') + (st.side ? '양쪽 ' + st.sets / 2 : st.sets) + '세트, 약 ' + mins + '분 걸립니다. 준비되면 시작을 눌러 주세요.';
+  } else if (st.kind === 'cardio') {
+    speech = st.name + ' ' + st.min + '분. ' + (st.note || '') + ' 준비되면 시작을 눌러 주세요.';
+  } else {
+    speech = st.name + ', ' + (st.mode === 'hold' ? st.n + '초 버티기' : st.n + '회') + (st.side ? ' 양쪽' : st.sets > 1 ? ' ' + st.sets + '세트' : '') + '. 시작을 눌러 주세요.';
+  }
+  Voice.say(speech, { flush: !quiet });
+  render();
+}
+
+/** 세트 시작 전 3초 준비 */
+function enterReady() {
+  const st = cur();
+  S.mode = 'ready'; S.t0 = Date.now(); S.dur = 3000; S.lastTick = -1;
+  Voice.say(setLabel(st, S.set) + ' 시작', { flush: true });
+  render();
+}
+
+function enterWork() {
+  const st = cur();
+  S.mode = 'work'; S.t0 = Date.now(); S.lastTick = -1;
+  if (st.kind === 'lift') S.dur = (st.hold ? st.hold : st.reps * repSec(exDef(st.id))) * 1000;
+  else if (st.kind === 'stretch') S.dur = (st.mode === 'hold' ? st.n : st.n * 2) * 1000;
+  else S.dur = st.min * 60000;
+  beep(1046, 180);
+  render();
+}
+
+function enterRest() {
+  const st = cur();
+  S.mode = 'rest'; S.t0 = Date.now(); S.dur = st.rest * 1000; S.lastTick = -1;
+  const next = setLabel(st, S.set + 1);
+  if (st.kind === 'lift') Voice.say('좋아요. 휴식 ' + st.rest + '초. 다음은 ' + next + '.', { flush: true });
+  else if (st.side) Voice.say('반대쪽', { flush: true });
+  else Voice.say('휴식 ' + st.rest + '초', { flush: true });
+  render();
+}
+
+/** 현재 단계 마지막 세트 종료 */
+function finishStep() {
+  const st = cur();
+  if (st.kind === 'lift' && exDef(st.id).load !== 'body') {
+    S.mode = 'feel'; S.repDone = st.reps;
+    Voice.say(st.name + ' 끝. 마지막 세트 느낌을 골라 주세요.', { flush: true });
+    render();
+    return;
+  }
+  recordStep(st, null);
+  nextStep(true);
+}
+
+/**
+ * 단계 결과 기록.
+ * @param {object} st
+ * @param {string|null} feel
+ */
+function recordStep(st, feel) {
+  const r = { id: st.id, name: st.name, kind: st.kind, sets: st.sets };
+  if (st.kind === 'lift') { r.kg = workKg(st.id).kg; r.reps = st.reps; r.lastReps = S.repDone; r.feel = feel; }
+  if (st.kind === 'cardio') r.min = st.min;
+  S.results[S.i] = r;
+}
+
+/**
+ * 다음 단계로. 같은 블록의 스트레칭은 자동으로 이어감.
+ * @param {boolean} auto
+ */
+function nextStep(auto) {
+  const prev = cur();
+  S.i++;
+  if (S.i >= S.steps.length) return finishSession();
+  const st = cur();
+  if (auto && prev.kind === 'stretch' && st.kind === 'stretch' && prev.phase === st.phase) {
+    S.set = 1;
+    Voice.say('다음, ' + st.name + (st.mode === 'hold' ? ' ' + st.n + '초' : ' ' + st.n + '회'), { flush: true });
+    S.mode = 'ready'; S.t0 = Date.now() + 1500; S.dur = 3000; S.lastTick = -1;
+    render();
+    return;
+  }
+  enterIntro();
+}
+
+/**
+ * 느낌 선택 → 다음 작업 무게 조정.
+ * @param {'easy'|'ok'|'hard'} feel
+ */
+function applyFeel(feel) {
+  const st = cur(), d = exDef(st.id);
+  recordStep(st, feel);
+  const w = workKg(st.id).kg;
+  if (w && d.load !== 'body') {
+    const m = Object.assign({}, machineOf(st.id));
+    // 이중 진행: 전 세트 상한 회수 채우면 한 칸 위, 올린 뒤 하한(보통 8회) 못 채우면 원래 칸. 보조 머신은 방향 반대
+    const up = d.load === 'assist' ? -1 : 1;
+    const move = (kg, dir) => (d.load === 'dumbbell' ? Math.max(1, kg + dir * 2) : stepRung(kg, dir));
+    if (feel === 'easy') m.work = move(w, up);
+    else if (feel === 'hard' && S.repDone < (st.lo || 8)) m.work = move(w, -up);
+    else m.work = w;
+    if (d.load === 'stack' && m.max && m.work > m.max) m.max = m.work;
+    Store.profile.machines[st.id] = m;
+    Store.save();
+    if (m.work !== w) toast('다음엔 ' + m.work + 'kg');
+  }
+  nextStep(false);
+}
+
+async function finishSession() {
+  S.mode = 'done'; S.active = false;
+  clearInterval(S.timer);
+  try { wakeLock?.release(); } catch (_) {}
+  const secs = Math.round((Date.now() - S.startedAt) / 1000);
+  const items = Object.values(S.results);
+  const entry = { id: 's' + Date.now(), ts: Date.now(), day: S.day, secs, items };
+  Voice.say('수고했어요. 오늘 운동 끝입니다. 총 ' + Math.round(secs / 60) + '분.', { flush: true });
+  if (items.length) {
+    Store.profile.nextIdx = (LIB.rotation.indexOf(S.day) + 1) % LIB.rotation.length;
+    Store.save();
+    Store.addLog(entry);
+  }
+  render(entry);
+}
+
+/* 큰 숫자 칸: mm:ss 는 폭이 넓어 글자를 줄임 */
+new MutationObserver(() => { const b = $('bigNum'); b.classList.toggle('wide', b.textContent.includes(':')); })
+  .observe(document.getElementById('bigNum'), { childList: true, characterData: true, subtree: true });
+
+/** 진행 중 타이머 */
+function tick() {
+  if (!S.active) return;
+  $('clock').textContent = mmss((Date.now() - S.startedAt) / 1000);
+  if (S.pausedAt || !['ready', 'work', 'rest'].includes(S.mode)) return;
+  const st = cur(), el = Date.now() - S.t0;
+  if (el < 0) return;
+  if (S.mode === 'ready') {
+    const sec = Math.floor(el / 1000);
+    if (sec !== S.lastTick) { S.lastTick = sec; if (sec > 0 && sec < 3) beep(660, 90); }
+    if (el >= S.dur) return enterWork();
+    $('bigNum').textContent = String(3 - Math.floor(el / 1000));
+    return;
+  }
+  if (S.mode === 'work') {
+    if ((st.kind === 'lift' && !st.hold) || (st.kind === 'stretch' && st.mode === 'reps')) {
+      const rs = st.kind === 'lift' ? repSec(exDef(st.id)) * 1000 : 2000;
+      const rep = Math.min(Math.floor(el / rs) + 1, st.kind === 'lift' ? st.reps : st.n);
+      if (rep !== S.lastTick) { S.lastTick = rep; Voice.say(koCount(rep), { flush: true }); $('bigNum').textContent = String(rep); }
+      const frac = (el % rs) / rs;
+      $('tempoFill').style.width = (frac * 100).toFixed(1) + '%';
+      const d = st.kind === 'lift' ? exDef(st.id) : null;
+      if (d) {
+        const t = d.tempo, tot = t[0] + t[1] + t[2], pos = frac * tot;
+        $('stageBottom').textContent = pos < t[0] ? (d.cueUp || '힘주기 · 내쉬기') : pos < t[0] + t[1] ? '멈춤' : (d.cueDown || '천천히 · 들이쉬기');
+      }
+    } else if (st.kind === 'stretch' || st.hold) {
+      const sec = Math.floor(el / 1000) + 1;
+      if (sec !== S.lastTick && sec <= (st.hold || st.n)) { S.lastTick = sec; Voice.say(koCount(sec), { flush: true }); $('bigNum').textContent = String(sec); }
+    } else {
+      const left = Math.ceil((S.dur - el) / 1000);
+      $('bigNum').textContent = mmss(left);
+      const m = Math.ceil(left / 60);
+      if (left % 60 === 0 && left !== S.lastTick && left > 0 && (m % 5 === 0 || m === 1)) { S.lastTick = left; Voice.say(m + '분 남았습니다'); }
+    }
+    if (st.kind === 'cardio' || st.mode === 'hold' || st.hold) setRing(el / S.dur, 'work');
+    if (el >= S.dur) {
+      if (S.set < st.sets) return enterRest();
+      return finishStep();
+    }
+    return;
+  }
+  // rest
+  const left = Math.ceil((S.dur - el) / 1000);
+  $('bigNum').textContent = left >= 60 ? mmss(left) : String(left);
+  setRing(1 - el / S.dur, 'rest');
+  if (left !== S.lastTick) {
+    S.lastTick = left;
+    if (left === 10 && S.dur > 15000) Voice.say('10초 남았어요');
+    if (left <= 3 && left >= 1) beep(left === 1 ? 990 : 740, 120);
+  }
+  if (el >= S.dur) { S.set++; enterReady(); }
+}
+
+/**
+ * 원형 진행 표시.
+ * @param {number} f 0~1
+ * @param {'work'|'rest'} kind
+ */
+function setRing(f, kind) {
+  const fill = $('tempoFill');
+  fill.style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
+  fill.style.background = kind === 'rest' ? 'var(--rest)' : 'var(--work)';
+}
+
+/* ---------- 스트레칭 애니메이션: 막대 인형, 관절 각도 자세 A↔B 보간 ---------- */
+/*
+ * 각도는 절대각(도). 0=아래, 90=앞(+x), 180=위, -90=뒤. t=몸통, ua/fa=위팔/아래팔, th/sh=허벅지/정강이, [가까운 쪽, 먼 쪽].
+ * 정적: 준비 1초 → 늘리기 1.5초 → 유지 2.5초 → 풀기 1.5초 (6.5초 주기 반복). 동적: 2초에 한 번(반복 카운트와 같은 박자).
+ */
+const STAND = { t: 180, ua: [6, -6], fa: [10, -4], th: [2, -2], sh: [0, 0], x: 0 };
+const pose = (o) => Object.assign({}, STAND, o);
+const ANIMS = {
+  chest: { prop: 'frame', A: pose({ ua: [90, 4], fa: [180, 8] }), B: pose({ t: 170, ua: [-70, 4], fa: [180, 8], th: [14, -4], x: 6 }) },
+  lat: { prop: 'wall', A: pose({ ua: [150, 145], fa: [150, 145] }), B: pose({ t: 98, ua: [98, 94], fa: [96, 92], th: [12, 10], sh: [-6, -6], x: -14 }) },
+  hamstring: { A: pose({ t: 180, ua: [150, 145], fa: [150, 145], th: [90, 88], sh: [90, 88] }), B: pose({ t: 118, ua: [104, 100], fa: [98, 96], th: [90, 88], sh: [90, 88] }) },
+  quad: { A: pose({ ua: [8, 40], fa: [10, 50] }), B: pose({ ua: [-28, 40], fa: [-70, 50], th: [-12, -2], sh: [-168, 0] }) },
+  hipFlexor: { A: pose({ ua: [10, -10], fa: [20, 0], th: [90, -22], sh: [0, -95] }), B: pose({ t: 190, ua: [176, 172], fa: [180, 176], th: [72, -42], sh: [-14, -98], x: 10 }) },
+  calf: { prop: 'wall', A: pose({ t: 166, ua: [82, 78], fa: [88, 84], th: [22, -18], sh: [0, -18] }), B: pose({ t: 150, ua: [72, 68], fa: [80, 76], th: [30, -30], sh: [-4, -30], x: 6 }) },
+  armCircle: { dyn: (ph) => { const a = -ph * 360; return pose({ ua: [a, a + 8], fa: [a, a + 8] }); } },
+  legSwing: { prop: 'wall', dyn: (ph) => { const a = 20 + 48 * Math.sin(ph * 2 * Math.PI); return pose({ t: 178, ua: [80, 6], fa: [86, 0], th: [a, -2], sh: [a - 8, 0] }); } },
+};
+const SEG = { torso: 44, neck: 5, head: 9, ua: 24, fa: 22, th: 33, sh: 33 };
+
+/**
+ * 각도 → 방향 벡터 (y 아래가 +).
+ * @param {number} a
+ */
+function dirv(a) { const r = (a * Math.PI) / 180; return [Math.sin(r), Math.cos(r)]; }
+
+/**
+ * 두 자세 보간.
+ * @param {object} A
+ * @param {object} B
+ * @param {number} k 0~1
+ */
+function lerpPose(A, B, k) {
+  const l = (a, b) => a + (b - a) * k;
+  return { t: l(A.t, B.t), x: l(A.x, B.x), ua: [l(A.ua[0], B.ua[0]), l(A.ua[1], B.ua[1])], fa: [l(A.fa[0], B.fa[0]), l(A.fa[1], B.fa[1])], th: [l(A.th[0], B.th[0]), l(A.th[1], B.th[1])], sh: [l(A.sh[0], B.sh[0]), l(A.sh[1], B.sh[1])] };
+}
+
+const Anim = {
+  slots: {}, raf: 0, t0: performance.now(),
+  /**
+   * svg 에 애니메이션 연결.
+   * @param {string} svgId
+   * @param {string|null} key ANIMS 키, null 이면 끔
+   * @param {string} [phaseId] 단계 글자 표시 요소
+   */
+  set(svgId, key, phaseId) {
+    const svg = $(svgId);
+    if (!key || !ANIMS[key]) { delete this.slots[svgId]; svg.setAttribute('hidden', ''); return; }
+    if (!this.slots[svgId] || this.slots[svgId].key !== key) {
+      svg.textContent = '';
+      const mk = (tag, cls) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); if (cls) e.setAttribute('class', cls); svg.appendChild(e); return e; };
+      const el = { gnd: mk('line', 'gnd'), prop: mk('line', 'prop'), farLeg: mk('polyline', 'fig far'), farArm: mk('polyline', 'fig far'), body: mk('polyline', 'fig'), nearLeg: mk('polyline', 'fig'), nearArm: mk('polyline', 'fig'), head: mk('circle', 'head') };
+      el.gnd.setAttribute('x1', 10); el.gnd.setAttribute('x2', 190); el.gnd.setAttribute('y1', 142); el.gnd.setAttribute('y2', 142);
+      this.slots[svgId] = { key, el, phaseId };
+    }
+    svg.removeAttribute('hidden');
+    if (!this.raf) this.raf = requestAnimationFrame((t) => this.frame(t));
+  },
+  clear() { Object.keys(this.slots).forEach((k) => this.set(k, null)); },
+  /** @param {number} now */
+  frame(now) {
+    this.raf = 0;
+    const keys = Object.keys(this.slots);
+    if (!keys.length) return;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const el = (now - this.t0) / 1000;
+    keys.forEach((id) => {
+      const sl = this.slots[id], A = ANIMS[sl.key];
+      let p, label = '';
+      if (A.dyn) { p = A.dyn(reduce ? 0.25 : (el % 2) / 2); label = '2초에 한 번'; }
+      else {
+        const c = reduce ? 3.5 : el % 6.5;
+        const ease = (x) => x * x * (3 - 2 * x);
+        let k;
+        if (c < 1) { k = 0; label = '준비'; } else if (c < 2.5) { k = ease((c - 1) / 1.5); label = '늘리기 · 내쉬며'; } else if (c < 5) { k = 1; label = '유지 · 편하게 숨쉬기'; } else { k = 1 - ease((c - 5) / 1.5); label = '풀기'; }
+        p = lerpPose(A.A, A.B, k);
+      }
+      this.draw(sl.el, p, A.prop);
+      if (sl.phaseId) $(sl.phaseId).textContent = label;
+    });
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+  },
+  /**
+   * 자세 그리기. 가장 낮은 점을 바닥(142)에 맞춤.
+   * @param {object} el
+   * @param {object} p
+   * @param {string} [prop]
+   */
+  draw(el, p, prop) {
+    const add = (a, d, len) => [a[0] + d[0] * len, a[1] + d[1] * len];
+    const H = [100 + p.x, 0];
+    const Sh = add(H, dirv(p.t), SEG.torso);
+    const Hd = add(Sh, dirv(p.t), SEG.neck + SEG.head);
+    const arm = (i) => { const e = add(Sh, dirv(p.ua[i]), SEG.ua); return [Sh, e, add(e, dirv(p.fa[i]), SEG.fa)]; };
+    const leg = (i) => { const k = add(H, dirv(p.th[i]), SEG.th); return [H, k, add(k, dirv(p.sh[i]), SEG.sh)]; };
+    const arms = [arm(0), arm(1)], legs = [leg(0), leg(1)];
+    const low = Math.max(H[1], ...legs.flat().map((q) => q[1]));
+    const dy = 142 - 4 - low;
+    const pts = (arr) => arr.map((q) => q[0].toFixed(1) + ',' + (q[1] + dy).toFixed(1)).join(' ');
+    el.farLeg.setAttribute('points', pts(legs[1])); el.farArm.setAttribute('points', pts(arms[1]));
+    el.body.setAttribute('points', pts([H, Sh]));
+    el.nearLeg.setAttribute('points', pts(legs[0])); el.nearArm.setAttribute('points', pts(arms[0]));
+    el.head.setAttribute('cx', Hd[0].toFixed(1)); el.head.setAttribute('cy', (Hd[1] + dy).toFixed(1)); el.head.setAttribute('r', SEG.head);
+    if (prop === 'wall' || prop === 'frame') {
+      const ref = prop === 'wall' ? Math.max(arms[0][2][0], arms[1][2][0]) + 5 : arms[0][1][0] - 4;
+      const x = prop === 'wall' ? Math.max(ref, 150) : ref;
+      el.prop.setAttribute('x1', x.toFixed(1)); el.prop.setAttribute('x2', x.toFixed(1)); el.prop.setAttribute('y1', 20); el.prop.setAttribute('y2', 142);
+      el.prop.style.display = '';
+    } else el.prop.style.display = 'none';
+  },
+};
+
+/* ---------- 렌더 ---------- */
+/**
+ * @param {string} id 보여줄 화면
+ */
+function show(id) {
+  if (id !== 'session') Anim.clear();
+  ['home', 'session', 'machines', 'editor', 'history'].forEach((s) => { $(s).hidden = s !== id; });
+}
+
+/**
+ * 사진 요소 채움.
+ * @param {HTMLElement} box
+ * @param {string|undefined} assetId
+ * @param {string} empty
+ */
+function fillPhoto(box, assetId, empty) {
+  box.textContent = '';
+  if (assetId && /^[0-9a-f]{32}$/.test(assetId)) {
+    const img = document.createElement('img');
+    img.alt = ''; img.src = '/_blob/' + assetId;
+    img.onerror = () => { box.textContent = empty; };
+    box.appendChild(img);
+  } else box.textContent = empty;
+}
+
+/**
+ * 목록 항목 li 생성.
+ * @param {string[]} arr
+ * @param {HTMLElement} ul
+ */
+function fillList(arr, ul) {
+  ul.textContent = '';
+  (arr || []).forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+}
+
+/** @param {object} [entry] 세션 종료 시 요약 */
+function render(entry) {
+  const st = cur();
+  const views = { introView: false, stageView: false, feelView: false, doneView: false };
+  if (S.mode === 'done' || S.mode === 'feel') Anim.clear();
+  if (S.mode === 'done') views.doneView = true;
+  else if (S.mode === 'intro') views.introView = true;
+  else if (S.mode === 'feel') views.feelView = true;
+  else views.stageView = true;
+  Object.entries(views).forEach(([k, v]) => { $(k).hidden = !v; });
+  $('introView').style.display = views.introView ? 'flex' : '';
+  const total = S.steps.length;
+  $('stepPos').textContent = Math.min(S.i + 1, total) + ' / ' + total;
+  $('progBar').style.width = ((S.i / total) * 100).toFixed(1) + '%';
+
+  const main = $('mainBtn'), prev = $('prevBtn'), skip = $('skipBtn');
+  $('ctrlRow').hidden = S.mode === 'feel';
+  prev.hidden = false; skip.hidden = false;
+
+  if (S.mode === 'done') {
+    $('phaseChip').textContent = '완료';
+    const e = entry || {};
+    $('doneSum').textContent = dayLabel(S.day) + ' · ' + Math.round((e.secs || 0) / 60) + '분 · 다음은 ' + dayLabel(curDayKey());
+    const box = $('doneList'); box.textContent = '';
+    (e.items || []).filter((x) => x.kind === 'lift').forEach((x) => {
+      const d = document.createElement('div'); d.className = 'item';
+      const g = document.createElement('div'); g.className = 'grow';
+      const t = document.createElement('div'); t.className = 't'; t.textContent = x.name;
+      const s = document.createElement('div'); s.className = 's'; s.textContent = (x.kg ? x.kg + 'kg · ' : '') + x.reps + '회 × ' + x.sets + '세트' + (x.feel ? ' · ' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] : '');
+      g.append(t, s); d.append(g); box.append(d);
+    });
+    main.textContent = '처음 화면'; main.className = 'btn big go';
+    prev.hidden = true; skip.hidden = true;
+    return;
+  }
+
+  $('phaseChip').textContent = st.phase;
+  $('phaseChip').className = 'chip ' + (S.mode === 'rest' ? 'rest' : 'work');
+
+  if (S.mode === 'intro') {
+    const isStretch = st.kind === 'stretch';
+    const d = isStretch ? LIB.stretches[st.id] : exDef(st.id);
+    $('introKicker').textContent = st.phase + (st.kind === 'lift' ? ' · 다음 기계로 이동' : '');
+    $('introName').textContent = st.name;
+    $('introMuscle').textContent = d.primary ? '주동근 ' + d.primary.join(', ') + (d.secondary && d.secondary.length ? ' · 보조 ' + d.secondary.join(', ') : '') : (d.target || '');
+    $('introPhoto').hidden = isStretch;
+    $('introAnimBox').hidden = !(isStretch && d.anim);
+    Anim.set('introAnim', isStretch ? d.anim : null, 'introAnimPh');
+    Anim.set('stageAnim', null);
+    if (!isStretch) fillPhoto($('introPhoto'), machineOf(st.id).photo, '사진 없음 · 머신·무게에서 추가');
+    if (st.kind === 'lift') {
+      const w = workKg(st.id);
+      $('fKg').textContent = w.body ? '-' : (w.kg ?? '?'); $('fKgL').textContent = w.body ? '맨몸' : 'kg';
+      $('fReps').textContent = st.hold || (st.lo && st.lo !== st.reps ? st.lo + '-' + st.reps : st.reps); $('fRepsL').textContent = st.hold ? '초' : '회';
+      $('fSets').textContent = st.side ? st.sets / 2 + '×2' : st.sets;
+      $('kgNote').textContent = w.how + (w.kg && st.warmupSet ? ' · 첫 기계는 이 무게 절반으로 10회 몸풀기 1세트 먼저' : '') + (st.side ? ' · 세트마다 왼쪽·오른쪽 번갈아' : '');
+    } else if (st.kind === 'cardio') {
+      $('fKg').textContent = st.min; $('fKgL').textContent = '분';
+      $('fReps').textContent = '-'; $('fRepsL').textContent = '회'; $('fSets').textContent = '1';
+      $('kgNote').textContent = st.note || '';
+    } else {
+      $('fKg').textContent = st.mode === 'hold' ? st.n : '-'; $('fKgL').textContent = '초';
+      $('fReps').textContent = st.mode === 'reps' ? st.n : '-'; $('fRepsL').textContent = '회';
+      $('fSets').textContent = st.side ? st.sets / 2 + '×2' : st.sets;
+      $('kgNote').textContent = d.cue || '';
+    }
+    $('fTime').textContent = Math.max(1, Math.round(stepSec(st) / 60));
+    $('introBreath').textContent = d.breathing || '참지 말고 편하게, 길게 내쉬기';
+    fillList(d.cues || (d.cue ? [d.cue] : []), $('introCues'));
+    fillList(d.mistakes || [], $('introMist'));
+    $('introMist').closest('details').hidden = !(d.mistakes && d.mistakes.length);
+    $('introMind').textContent = d.mind || '';
+    $('introMind').closest('details').hidden = !d.mind;
+    main.textContent = '시작'; main.className = 'btn big go';
+    prev.textContent = '이전'; skip.textContent = '다음';
+    return;
+  }
+
+  if (S.mode === 'feel') {
+    $('feelTitle').textContent = st.name + ' 끝';
+    $('repDone').textContent = S.repDone;
+    $('feelQ').textContent = '모든 세트에서 ' + st.reps + '회를 채웠나요? (하한 ' + (st.lo || 8) + '회)';
+    return;
+  }
+
+  // ready / work / rest
+  const sd = st.kind === 'stretch' ? LIB.stretches[st.id] : null;
+  Anim.set('introAnim', null);
+  Anim.set('stageAnim', sd && sd.anim ? sd.anim : null);
+  $('stageView').classList.toggle('has-anim', !!(sd && sd.anim));
+  const big = $('bigNum');
+  big.className = 'big ' + (S.mode === 'rest' ? 'rest' : 'work');
+  $('tempoFill').style.width = '0%';
+  const dots = $('setDots'); dots.textContent = '';
+  for (let k = 1; k <= st.sets; k++) {
+    const i = document.createElement('i');
+    i.className = k < S.set || (k === S.set && S.mode === 'rest') ? 'on' : k === S.set ? 'cur' : '';
+    dots.appendChild(i);
+  }
+  const target = st.kind === 'lift' ? (st.hold ? st.hold + '초' : st.reps + '회') : st.kind === 'cardio' ? st.min + '분' : st.mode === 'hold' ? st.n + '초' : st.n + '회';
+  if (S.mode === 'ready') {
+    $('stageTop').textContent = st.name + ' · ' + setLabel(st, S.set);
+    big.textContent = '3';
+    $('stageBottom').textContent = '준비 · 목표 ' + target;
+    setRing(0, 'work');
+  } else if (S.mode === 'work') {
+    $('stageTop').textContent = st.name + ' · ' + setLabel(st, S.set) + ' / ' + (st.side ? '양쪽' : st.sets + '세트');
+    big.textContent = st.kind === 'cardio' ? mmss(st.min * 60) : '1';
+    $('stageBottom').textContent = st.kind === 'lift' ? (st.hold ? '버티기 · 목표 ' + target : '') : st.kind === 'cardio' ? (st.note || '') : (st.mode === 'hold' ? '버티기 · 목표 ' + target : '목표 ' + target);
+  } else {
+    $('stageTop').textContent = '휴식 · 다음 ' + setLabel(st, S.set + 1);
+    big.textContent = String(st.rest);
+    $('stageBottom').textContent = st.kind === 'lift' ? (workKg(st.id).kg ? workKg(st.id).kg + 'kg · ' : '') + st.reps + '회' : '';
+  }
+  const d = st.kind === 'stretch' ? LIB.stretches[st.id] : exDef(st.id);
+  $('stageHint').textContent = S.mode === 'rest' ? (d.cues ? d.cues[0] : d.cue || '') : (d.breathing || '');
+  main.textContent = S.pausedAt ? '계속' : '멈춤';
+  main.className = 'btn big ' + (S.pausedAt ? 'go' : S.mode === 'rest' ? 'restc' : 'go');
+  prev.textContent = S.mode === 'rest' ? '+30초' : '이전';
+  skip.textContent = S.mode === 'rest' ? '휴식 끝' : '다음';
+}
+
+/* ---------- 세션 버튼 ---------- */
+$('mainBtn').addEventListener('click', () => {
+  Voice.unlock();
+  if (S.mode === 'done') { show('home'); renderHome(); return; }
+  if (S.mode === 'intro') { keepAwake(); enterReady(); return; }
+  if (S.pausedAt) { S.t0 += Date.now() - S.pausedAt; S.pausedAt = 0; Voice.say('계속', { flush: true }); }
+  else { S.pausedAt = Date.now(); Voice.stop(); }
+  render();
+});
+$('prevBtn').addEventListener('click', () => {
+  if (S.mode === 'rest') { S.dur += 30000; Voice.say('30초 추가'); return; }
+  S.pausedAt = 0;
+  if (S.mode === 'intro') { if (S.i > 0) S.i--; }
+  enterIntro();
+});
+$('skipBtn').addEventListener('click', () => {
+  S.pausedAt = 0;
+  const st = cur();
+  if (S.mode === 'rest') { S.set++; enterReady(); return; }
+  if (S.mode === 'work' && S.set < st.sets) { enterRest(); return; }
+  if (S.mode === 'work' || S.mode === 'ready') { if (st.kind === 'lift') { finishStep(); return; } }
+  Voice.stop();
+  nextStep(false);
+});
+let endArmed = 0;
+$('endBtn').addEventListener('click', () => {
+  if (S.mode === 'done') { show('home'); renderHome(); return; }
+  if (Date.now() - endArmed > 3000) { endArmed = Date.now(); toast('한 번 더 누르면 운동을 끝내고 기록함'); return; }
+  finishSession();
+});
+$('repMinus').addEventListener('click', () => { S.repDone = Math.max(0, S.repDone - 1); $('repDone').textContent = S.repDone; });
+$('repPlus').addEventListener('click', () => { S.repDone += 1; $('repDone').textContent = S.repDone; });
+document.querySelectorAll('[data-feel]').forEach((b) => b.addEventListener('click', () => applyFeel(b.dataset.feel)));
+
+/* ---------- 홈 ---------- */
+function renderHome() {
+  const day = curDayKey();
+  const now = new Date();
+  $('todayDate').textContent = (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + '일월화수목금토'[now.getDay()] + '요일';
+  $('dayTitle').textContent = '오늘은 ' + dayLabel(day) + ' 하는 날';
+  const nxt = LIB.rotation[(LIB.rotation.indexOf(day) + 1) % LIB.rotation.length];
+  $('swapDay').textContent = '건너뛰고 ' + dayLabel(nxt);
+  renderWeek();
+  const steps = buildPlan(day), list = $('planList');
+  list.textContent = '';
+  let phase = '', total = 0;
+  steps.forEach((st) => {
+    total += stepSec(st);
+    if (st.phase !== phase) {
+      phase = st.phase;
+      const h = document.createElement('p'); h.className = 'label phase-h'; h.textContent = phase; list.appendChild(h);
+    }
+    const it = document.createElement('div'); it.className = 'item';
+    if (st.kind === 'lift' || st.kind === 'cardio') {
+      const th = document.createElement('div'); th.className = 'thumb'; fillPhoto(th, machineOf(st.id).photo, '사진'); it.appendChild(th);
+    }
+    const g = document.createElement('div'); g.className = 'grow';
+    const t = document.createElement('div'); t.className = 't'; t.textContent = st.name;
+    const s = document.createElement('div'); s.className = 's';
+    if (st.kind === 'lift') {
+      const w = workKg(st.id);
+      s.textContent = (w.kg ? w.kg + 'kg · ' : w.body ? '맨몸 · ' : '무게 미정 · ') + (st.hold ? st.hold + '초' : st.reps + '회') + ' × ' + (st.side ? (st.sets / 2) + '세트 양쪽' : st.sets + '세트') + ' · 휴식 ' + st.rest + '초';
+    }
+    else if (st.kind === 'cardio') s.textContent = st.min + '분 · ' + (st.note || '');
+    else s.textContent = (st.mode === 'hold' ? st.n + '초 버티기' : st.n + '회') + (st.side ? ' · 양쪽' : st.sets > 1 ? ' × ' + st.sets + '세트' : '');
+    g.append(t, s); it.appendChild(g); list.appendChild(it);
+  });
+  $('planTotal').textContent = '약 ' + Math.round(total / 60) + '분';
+  const missing = steps.filter((s) => s.kind === 'lift' && !workKg(s.id).kg && !workKg(s.id).body).length;
+  $('noteLine').textContent = missing ? '무게 미정 ' + missing + '개: 첫 주에 측정. 운동 끝나고 머신·무게에 최대 무게를 넣으면 다음부터 한 칸 아래에서 시작함.' : '';
+  $('setRate').value = Store.profile.rate; $('rateOut').textContent = Number(Store.profile.rate).toFixed(1);
+  $('setTempo').value = Store.profile.tempo; $('tempoOut').textContent = tempoWord(Store.profile.tempo);
+}
+
+/**
+ * 로컬 날짜를 YYYY-MM-DD 로.
+ * @param {Date} d
+ */
+function ymd(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/** 홈의 '이번 주' 카드: 오늘부터 7일, 예정 루틴·휴관·재등록 안내 */
+function renderWeek() {
+  const box = $('weekList'); box.textContent = '';
+  const plan = Object.fromEntries(LIB.schedule);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const tk = ymd(today);
+  for (let k = 0; k < 7; k++) {
+    const d = new Date(today); d.setDate(today.getDate() + k);
+    const key = ymd(d);
+    const row = document.createElement('div'); row.className = 'wk' + (k === 0 ? ' today' : '');
+    const a = document.createElement('span'); a.className = 'num'; a.textContent = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + '일월화수목금토'[d.getDay()];
+    const b = document.createElement('span'); b.className = 'grow';
+    if (LIB.gym.closed.includes(key)) { b.textContent = '휴관'; row.classList.add('off'); }
+    else if (plan[key]) b.textContent = dayLabel(plan[key]) + (LIB.gym.sundayOpen.includes(key) ? ' (일요일 운영)' : '');
+    else { b.textContent = '휴식'; row.classList.add('off'); }
+    row.append(a, b); box.appendChild(row);
+  }
+  const rn = LIB.gym.renew;
+  $('renewNote').hidden = !(tk <= rn.to && tk >= '2026-12-10');
+  $('renewNote').textContent = rn.note;
+  const p = plan[tk];
+  $('weekHint').textContent = p && p !== curDayKey() ? '달력상 오늘은 ' + dayLabel(p) + '. 밀린 순서대로 ' + dayLabel(curDayKey()) + '부터 진행함.' : '';
+}
+
+/** @param {number} v */
+function tempoWord(v) { return v < 0.95 ? '빠르게' : v > 1.05 ? '느리게' : '보통'; }
+
+function renderGuide() {
+  const box = $('guideBody'); box.textContent = '';
+  (LIB.guide || []).forEach((g) => {
+    const c = document.createElement('div');
+    const h = document.createElement('h3'); h.textContent = g.title;
+    const ul = document.createElement('ul'); ul.className = 'cues'; fillList(g.points, ul);
+    c.append(h, ul); box.appendChild(c);
+  });
+}
+
+$('startBtn').addEventListener('click', startSession);
+$('swapDay').addEventListener('click', () => { Store.profile.nextIdx = (LIB.rotation.indexOf(curDayKey()) + 1) % LIB.rotation.length; Store.save(); renderHome(); });
+$('voiceTest').addEventListener('click', () => { Voice.unlock(); Voice.say('하나, 둘, 셋. 소리 잘 들리나요?', { flush: true }); beep(); if (!Voice.ko && Voice.synth) toast('한국어 음성이 없으면 휴대폰 설정 > 텍스트 음성 변환에서 Google 한국어를 받아 주세요'); });
+let saveT = null;
+const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(() => { Store.save(); renderHome(); }, 600); };
+$('setRate').addEventListener('input', (e) => { Store.profile.rate = Number(e.target.value); $('rateOut').textContent = Number(e.target.value).toFixed(1); saveSoon(); });
+$('setTempo').addEventListener('input', (e) => { Store.profile.tempo = Number(e.target.value); $('tempoOut').textContent = tempoWord(Number(e.target.value)); saveSoon(); });
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
+  const to = b.dataset.back || 'home';
+  show(to); if (to === 'home') renderHome(); else renderMachines();
+}));
+
+/* ---------- 머신 관리 ---------- */
+let machCat = 'upper', editId = null;
+$('openMachines').addEventListener('click', () => { show('machines'); renderMachines(); });
+document.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
+  machCat = b.dataset.cat;
+  document.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('ghost', x !== b));
+  renderMachines();
+}));
+
+function renderMachines() {
+  const box = $('machineList'); box.textContent = '';
+  const ids = Object.keys(LIB.exercises).filter((id) => LIB.exercises[id].cat === machCat)
+    .concat(Store.profile.custom.filter((c) => c.cat === machCat).map((c) => c.id));
+  ids.forEach((id) => {
+    const d = exDef(id), m = machineOf(id);
+    const b = document.createElement('button'); b.className = 'item'; b.style.textAlign = 'left'; b.style.width = '100%';
+    const th = document.createElement('div'); th.className = 'thumb'; fillPhoto(th, m.photo, '사진');
+    const g = document.createElement('div'); g.className = 'grow';
+    const t = document.createElement('div'); t.className = 't'; t.textContent = d.name + (isOn(id) ? '' : ' (없음)');
+    const s = document.createElement('div'); s.className = 's';
+    const w = workKg(id).kg;
+    s.textContent = machCat === 'cardio' ? (d.en || '') : (m.max ? '최대 ' + m.max + 'kg' : '최대 무게 미입력') + (w ? ' · 작업 ' + w + 'kg' : '');
+    g.append(t, s); b.append(th, g);
+    if (!isOn(id)) b.style.opacity = '.5';
+    b.addEventListener('click', () => openEditor(id));
+    box.appendChild(b);
+  });
+}
+
+/** @param {string} id */
+function openEditor(id) {
+  editId = id;
+  const d = exDef(id), m = machineOf(id);
+  $('edName').textContent = d.name;
+  fillPhoto($('edPhoto'), m.photo, '사진 없음');
+  $('edMax').value = m.max ?? ''; $('edWork').value = m.work ?? '';
+  $('edOn').checked = isOn(id);
+  $('edDelete').hidden = !d.custom;
+  const info = $('edInfo'); info.textContent = '';
+  const add = (k, v) => { if (!v) return; const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; info.append(dt, dd); };
+  add('주동근', (d.primary || []).join(', '));
+  add('호흡', d.breathing);
+  add('추천', d.rx);
+  add('템포', d.tempo ? d.tempo.join('-') + '초 (올림-멈춤-내림)' : '');
+  show('editor');
+}
+
+$('edSave').addEventListener('click', () => {
+  const m = Object.assign({}, machineOf(editId));
+  const max = parseFloat($('edMax').value), work = parseFloat($('edWork').value);
+  if ($('edMax').value !== '' && !(max > 0 && max < 500)) { toast('최대 무게는 0~500 사이 숫자로 넣어 주세요'); return; }
+  if ($('edWork').value !== '' && !(work > 0 && work < 500)) { toast('작업 무게는 0~500 사이 숫자로 넣어 주세요'); return; }
+  if (max > 0) m.max = max; else delete m.max;
+  if (work > 0) m.work = work; else delete m.work;
+  m.on = $('edOn').checked;
+  Store.profile.machines[editId] = m;
+  Store.save(); toast('저장됨');
+  show('machines'); renderMachines();
+});
+
+$('edDelete').addEventListener('click', () => {
+  Store.profile.custom = Store.profile.custom.filter((c) => c.id !== editId);
+  delete Store.profile.machines[editId];
+  Store.save(); toast('삭제됨'); show('machines'); renderMachines();
+});
+
+/**
+ * 사진을 1280px 이하 JPEG 로 줄임 (업로드 용량 절약).
+ * @param {File} file
+ * @returns {Promise<Blob>}
+ */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    img.src = url;
+  });
+}
+
+$('edFile').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!Store.assets) { toast('사진 저장은 claude.ai 에서 로그인한 상태로 열었을 때만 됩니다'); return; }
+  try {
+    toast('사진 올리는 중…');
+    const blob = await shrink(f);
+    const r = await Store.assets.upload(blob, { type: 'image/jpeg' });
+    const m = Object.assign({}, machineOf(editId)); m.photo = r.id;
+    Store.profile.machines[editId] = m; await Store.save();
+    fillPhoto($('edPhoto'), r.id, '사진 없음'); toast('사진 저장됨');
+  } catch (err) {
+    log.warn('upload', err);
+    toast(err && err.code === 'too_large' ? '사진이 너무 큽니다' : err && err.code === 'quota_or_state' ? '저장 공간이 찼습니다' : '사진 업로드 실패');
+  }
+});
+
+$('addMachine').addEventListener('click', () => {
+  const name = $('newName').value.trim(), max = parseFloat($('newMax').value);
+  if (!name) { toast('머신 이름을 넣어 주세요'); return; }
+  const id = 'c' + Date.now().toString(36);
+  Store.profile.custom.push({ id, name: name.slice(0, 40), cat: $('newCat').value });
+  if (max > 0 && max < 500) Store.profile.machines[id] = { max };
+  Store.save();
+  $('newName').value = ''; $('newMax').value = '';
+  machCat = $('newCat').value;
+  document.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('ghost', x.dataset.cat !== machCat));
+  renderMachines(); toast('추가됨');
+});
+
+/* ---------- 기록 ---------- */
+$('openHistory').addEventListener('click', async () => {
+  show('history');
+  const logs = await Store.listLogs();
+  const prs = {};
+  logs.forEach((l) => (l.items || []).forEach((x) => {
+    if (x.kind !== 'lift' || !x.kg) return;
+    if (!prs[x.id] || x.kg > prs[x.id].kg) prs[x.id] = { name: x.name, kg: x.kg, ts: l.ts };
+  }));
+  const pl = $('prList'); pl.textContent = '';
+  const ph = document.createElement('p'); ph.className = 'label'; ph.textContent = '종목별 최고 작업 무게'; pl.appendChild(ph);
+  Object.values(prs).forEach((p) => {
+    const d = document.createElement('div'); d.className = 'item';
+    const t = document.createElement('div'); t.className = 't grow'; t.textContent = p.name;
+    const v = document.createElement('div'); v.className = 'num'; v.style.fontSize = '24px'; v.textContent = p.kg + 'kg';
+    d.append(t, v); pl.appendChild(d);
+  });
+  if (!Object.keys(prs).length) { const e = document.createElement('p'); e.className = 'mute'; e.textContent = '아직 기록이 없습니다. 첫 운동을 끝내면 여기에 쌓입니다.'; pl.appendChild(e); }
+  const ll = $('logList'); ll.textContent = '';
+  logs.forEach((l) => {
+    const c = document.createElement('div'); c.className = 'card';
+    const dt = new Date(l.ts);
+    const h = document.createElement('h3'); h.textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dayLabel(l.day) + ' · ' + Math.round(l.secs / 60) + '분';
+    const ul = document.createElement('ul'); ul.className = 'cues';
+    fillList((l.items || []).filter((x) => x.kind === 'lift').map((x) => x.name + ' ' + (x.kg ? x.kg + 'kg ' : '') + x.reps + '×' + x.sets + (x.feel ? ' (' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] + ')' : '')), ul);
+    c.append(h, ul); ll.appendChild(c);
+  });
+});
+
+/* ---------- 부팅 ---------- */
+Voice.init();
+renderHome(); renderGuide();
+Store.init().then(() => { if (!S.active) renderHome(); });
+</script>
+
+</body></html>

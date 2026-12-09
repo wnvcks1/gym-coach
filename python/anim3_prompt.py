@@ -1,0 +1,61 @@
+"""Gemini 3칸(시작·중간·끝) 동작 그림 프롬프트. 주동근은 연한 빨강으로 칠하게 함.
+
+사용: python anim3_prompt.py <id>   → 프롬프트 한 줄 출력
+"""
+import json
+import sys
+from pathlib import Path
+
+P = json.loads((Path(__file__).parent / "anim_prompts.json").read_text("utf-8"))
+STYLE = ("Black-and-white ink line illustration in the exact style of a classic fitness-manual exercise diagram "
+         "(like the Everkinetic exercise drawings): one athletic, muscular adult man drawn with bold, clean, confident "
+         "black contour lines of slightly varying thickness, plus a few simple anatomical lines for the main muscles. "
+         "No shading, no gray tones, no hatching, no gradients, no text, no labels, no motion lines. His head is a smooth "
+         "blank oval with no face, no hair and no ears. He wears plain shorts only and is barefoot. Pure white seamless "
+         "background with no floor line, no shadow and no scenery.")
+# 팔 돌리기: 위아래만 보인다는 지적 → 옆에서 본 4칸으로 원을 그림
+SPECIAL = {
+    "arm_circles": (4, "strict side view (pure profile), he faces the RIGHT edge of the image in every panel, standing tall, feet hip-width, both arms always fully straight and moving together",
+                    ["both straight arms pointing straight forward at shoulder height", "both straight arms pointing straight up overhead",
+                     "both straight arms pointing backward and up behind him at about 45 degrees above horizontal", "both straight arms hanging straight down beside his thighs"],
+                    "In every panel draw the same large thin dashed circle with an arrowhead, centered on his shoulder, showing the circular path of the hands going forward, up, back and down. The dashed circle is identical in all four panels."),
+}
+
+
+def prompt(k: str) -> str:
+    """종목 id 의 Gemini 프롬프트."""
+    eq, view, a, b, red = P[k]
+    short = eq.split(" (")[0] if eq else ""
+    rule = (f"The {eq} is drawn with EVERY machine part filled SOLID PURE BLACK like a black silhouette, with thin white gaps "
+            "only where its parts overlap, so it is clearly separate from the man. The man himself stays white with black "
+            "outlines and is never filled black.") if eq else "There is no equipment and no props."
+    col = (f"COLOR: the only color in the whole image is a soft pale red wash (light pink-red like #F4A0A0) filling the inside "
+           f"of the main working muscles: {red}. Every other part of the man stays pure white inside his black outlines"
+           + ("; the equipment stays solid black." if eq else "."))
+    if k in SPECIAL:
+        n, view, poses, extra = SPECIAL[k]
+        names = ["FIRST (left)", "SECOND", "THIRD", "FOURTH (right)"]
+        body = " ".join(f"{names[i]} panel: {p}." for i, p in enumerate(poses))
+        return (f"{STYLE} {rule} {col} Camera: {view}, eye level, the whole man fully visible in every panel. LAYOUT: one wide "
+                f"landscape image with FOUR panels side by side in one row, exactly the same width, separated by wide empty white "
+                f"gaps, no borders, no labels, no numbers. The very same man at the very same size and position in every panel; "
+                f"only his arms change. {body} {extra}")
+    thing = f"the {short}" if eq else "his whole body"
+    return (f"{STYLE} {rule} {col} Camera: {view}, eye level, the whole man and {thing} fully visible in every panel. LAYOUT: "
+            "one wide landscape image with THREE panels side by side in one row, exactly the same width, separated by wide "
+            "empty white gaps, no borders, no labels, no numbers. All three panels show the very same man"
+            + (f" with the very same {short}" if eq else "") +
+            ", drawn from the very same camera angle, at the very same size and the very same position inside each panel; only "
+            "his pose (and any equipment part he directly moves) changes. "
+            f"LEFT panel = start position: {a}. RIGHT panel = end position: {b}. MIDDLE panel = exactly halfway between the "
+            "left and right poses, every moving joint at the midpoint of its path. He faces the same direction in all three "
+            "panels; never mirror or rotate him.")
+
+
+def panels(k: str) -> int:
+    """칸 수."""
+    return SPECIAL[k][0] if k in SPECIAL else 3
+
+
+if __name__ == "__main__":
+    print(prompt(sys.argv[1]))
