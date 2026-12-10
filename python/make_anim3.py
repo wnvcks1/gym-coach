@@ -47,6 +47,12 @@ def split(ink: np.ndarray, red: np.ndarray, n: int) -> list[tuple[np.ndarray, np
             if c and c not in owner:
                 cols = np.nonzero(lab == c)[1] // cw
                 owner[c] = np.bincount(cols, minlength=n).argmax()
+    if any(min(np.bincount(np.nonzero(lab == c)[1] // cw, minlength=n)[k - 1:k + 1]) >= 200
+           for k in range(1, n) for c in np.unique(lab[:, k * cw - 1:k * cw + 1]) if c):
+        g = groups(lab, n)  # 팔·발이 옆 칸까지 뻗음 → 똑같이 자르면 잘려서 덩어리로 나눔
+        if g is not None:
+            return [(np.where(g == i, ink, 0)[:, x0:x1], np.where(g == i, red, 0)[:, x0:x1])
+                    for i in range(n) for x0, x1 in [_xr(g == i)]]
     out = []
     for i in range(n):
         a, r, L = ink[:, i * cw:(i + 1) * cw].copy(), red[:, i * cw:(i + 1) * cw].copy(), lab[:, i * cw:(i + 1) * cw]
@@ -56,6 +62,40 @@ def split(ink: np.ndarray, red: np.ndarray, n: int) -> list[tuple[np.ndarray, np
                 a[m] = 0; r[m] = 0
         out.append((a, r))
     return out
+
+
+def _xr(m: np.ndarray) -> tuple[int, int]:
+    xs = np.nonzero(m.any(0))[0]
+    return int(xs.min()), int(xs.max()) + 1
+
+
+def groups(lab: np.ndarray, n: int) -> np.ndarray | None:
+    """큰 덩어리(사람·기구)를 가로 위치 순으로 늘어놓고 가장 넓은 빈틈 n-1 곳에서 끊어 n 칸으로 묶음.
+    작은 조각은 가장 가까운 큰 덩어리 칸으로. 칸 번호 배열(-1 = 빈 곳)을 돌려줌. 큰 덩어리가 n 개보다 적으면 None."""
+    area = np.bincount(lab.ravel()); area[0] = 0
+    big = np.nonzero(area >= area.sum() * 0.02)[0]
+    if len(big) < n:
+        return None
+    cx = ndimage.center_of_mass(np.ones_like(lab), lab, big)
+    order = big[np.argsort([c[1] for c in cx])]
+    xs = sorted(c[1] for c in cx)
+    cuts = sorted(np.argsort(np.diff(xs))[-(n - 1):]) if n > 1 else []
+    gid = np.zeros(area.size, int) - 1
+    k = 0
+    for j, c in enumerate(order):
+        gid[c] = k
+        if k < n - 1 and j == cuts[k]:
+            k += 1
+    bigmask = np.isin(lab, big)
+    _, (iy, ix) = ndimage.distance_transform_edt(~bigmask, return_indices=True)
+    near = lab[iy, ix]
+    for c in np.nonzero(area)[0]:
+        if gid[c] < 0:
+            y, x = np.argwhere(lab == c)[0]
+            gid[c] = gid[near[y, x]]
+    g = gid[lab]
+    g[lab == 0] = -1
+    return g
 
 
 def shift(a: np.ndarray, b: np.ndarray, r: int | None) -> tuple[int, int]:
@@ -99,12 +139,34 @@ def steady(a0: np.ndarray, b0: np.ndarray, r: int, ny: int = 6, nx: int = 3) -> 
     return int(best[0]), int(best[1])
 
 
-def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 800, h: int = 600, pad: float = 0.06) -> list[Image.Image]:
+
+
+def feet(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
+    """발(그림 맨 아래 8%)의 바닥 높이·가로 중심이 같아지는 위치."""
+    def foot(x: np.ndarray) -> tuple[int, float]:
+        ys, xs = np.nonzero(x > 0.25)
+        lo = ys.max() - (ys.max() - ys.min()) * 0.08
+        return int(ys.max()), float(xs[ys >= lo].mean())
+    (ya, xa), (yb, xb) = foot(a0), foot(b0)
+    return ya - yb, round(xa - xb)
+
+
+def solid(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
+    """검게 칠한 덩어리(벽 등)의 무게중심이 같아지는 위치. 칠한 면은 선 겹침으로는 좌우가 잘 안 맞음."""
+    (ya, xa), (yb, xb) = (ndimage.center_of_mass(ndimage.minimum_filter(x, 7) > 0.5) for x in (a0, b0))
+    return round(ya - yb), round(xa - xb)
+
+
+ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
+          "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid}  # 벽·매트가 그대로
+
+
+def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 800, h: int = 600, pad: float = 0.06, anchor=None) -> list[Image.Image]:
     """1번 칸 기준으로 나머지를 맞추고 함께 잘라 w×h 흰 캔버스 가운데에 같은 배율로 넣음."""
     base = frames[0][0]
     offs = [(0, 0)]
     for a, _ in frames[1:]:
-        offs.append(steady(base, a, round(base.shape[1] * 0.3)))
+        offs.append((anchor or (lambda p, q: steady(p, q, round(p.shape[1] * 0.3))))(base, a))
     y0 = min(o[0] for o in offs); x0 = min(o[1] for o in offs)
     H = max(o[0] + f[0].shape[0] for o, f in zip(offs, frames)) - y0
     W = max(o[1] + f[0].shape[1] for o, f in zip(offs, frames)) - x0
@@ -132,7 +194,7 @@ def convert(i: str) -> int:
     frames = split(*load(SRC / f"{i}-tri.png"), n)
     eq = P[i][0]
     free = not eq or "band" in eq or "dumbbell" in eq  # 고정된 물체가 없는 동작은 칸 좌표 그대로
-    ims = compose(frames, fixed=free)
+    ims = compose(frames, fixed=free, anchor=ANCHOR.get(i))
     for old in OUT.glob(f"{i}-[0-9].webp"):
         old.unlink()
     for k, im in enumerate(ims, 1):
@@ -146,6 +208,12 @@ if __name__ == "__main__":
     t[5, 15:23] = 1  # 1번 칸 물체가 경계를 넘음 → 2번 칸에서 지워짐(2번 칸 덩어리와 붙어 있으면 2번 칸 소유)
     parts = split(t, z, 3)
     assert len(parts) == 3 and parts[2][0].sum() == 48 and parts[0][0].sum() == 48 and parts[1][0].sum() == 48 + 2
+    t = np.zeros((10, 90), int)
+    t[2:9, 2:8] = 1; t[2:9, 32:38] = 2; t[2:9, 62:68] = 3
+    t[4, 8:40] = 1  # 1번 사람 팔이 2번 칸까지 뻗음
+    t[0, 34] = 4  # 작은 조각 → 가까운 2번 사람 칸
+    g = groups(t, 3)
+    assert (g[4, 8:40] == 0).all() and g[0, 34] == 1 and g[3, 64] == 2
     ids = sys.argv[1:] or sorted(p.name[:-8] for p in SRC.glob("*-tri.png"))
     for i in ids:
         print(i, convert(i))
