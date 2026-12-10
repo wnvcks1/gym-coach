@@ -50,7 +50,8 @@ def prompt(k: str) -> str:
     if k in N4:
         return (f"{STYLE} {rule} {col} {SAME_RED} Camera: {view}, eye level, the whole man and {thing} fully visible in every panel. LAYOUT: "
                 "one wide landscape image with FOUR panels side by side in one row, exactly the same width, separated by wide "
-                "empty white gaps, no borders, no labels, no numbers. All four panels show the very same man"
+                "empty white gaps, no borders, no labels, no numbers. "
+                "Nothing may cross into a neighbouring panel: draw him small enough that his hands, feet and any equipment stay inside his own panel in every position. All four panels show the very same man"
                 + (f" with the very same {short}" if eq else "") +
                 ", drawn from the very same camera angle, at the very same size and the very same position inside each panel; every "
                 "body part that does not take part in the movement stays pixel-identical in all four panels; only the moving "
