@@ -22,6 +22,12 @@ SPECIAL = {
 }
 
 
+# 4칸(시작·1/3·2/3·끝)으로 다시 그린 종목. 칸이 많을수록 이어 붙였을 때 덜 끊겨 보임
+N4 = set(json.loads((Path(__file__).parent / "anim4_ids.json").read_text("utf-8")))
+SAME_RED = ("Paint EXACTLY the same muscles with the same pale red in EVERY panel, with the same size and shape of the red areas; "
+            "no panel may be left without red.")
+
+
 def prompt(k: str) -> str:
     """종목 id 의 Gemini 프롬프트."""
     eq, view, a, b, red = P[k]
@@ -41,6 +47,17 @@ def prompt(k: str) -> str:
                 f"gaps, no borders, no labels, no numbers. The very same man at the very same size and position in every panel; "
                 f"only his arms change. {body} {extra}")
     thing = f"the {short}" if eq else "his whole body"
+    if k in N4:
+        return (f"{STYLE} {rule} {col} {SAME_RED} Camera: {view}, eye level, the whole man and {thing} fully visible in every panel. LAYOUT: "
+                "one wide landscape image with FOUR panels side by side in one row, exactly the same width, separated by wide "
+                "empty white gaps, no borders, no labels, no numbers. All four panels show the very same man"
+                + (f" with the very same {short}" if eq else "") +
+                ", drawn from the very same camera angle, at the very same size and the very same position inside each panel; every "
+                "body part that does not take part in the movement stays pixel-identical in all four panels; only the moving "
+                "joints (and any equipment part he directly moves) change. "
+                f"PANEL 1 (far left) = start position: {a}. PANEL 4 (far right) = end position: {b}. PANEL 2 = one third of the way "
+                "from panel 1 to panel 4, PANEL 3 = two thirds of the way, every moving joint evenly spaced along its path so the four "
+                "panels play as a smooth animation. He faces the same direction in all four panels; never mirror or rotate him.")
     return (f"{STYLE} {rule} {col} Camera: {view}, eye level, the whole man and {thing} fully visible in every panel. LAYOUT: "
             "one wide landscape image with THREE panels side by side in one row, exactly the same width, separated by wide "
             "empty white gaps, no borders, no labels, no numbers. All three panels show the very same man"
@@ -54,7 +71,7 @@ def prompt(k: str) -> str:
 
 def panels(k: str) -> int:
     """칸 수."""
-    return SPECIAL[k][0] if k in SPECIAL else 3
+    return SPECIAL[k][0] if k in SPECIAL else 4 if k in N4 else 3
 
 
 if __name__ == "__main__":

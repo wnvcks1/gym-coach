@@ -140,7 +140,15 @@ details[open] summary{margin-bottom:8px}
 .cal .h{color:var(--mute);font-size:12px;min-height:0;padding:0}
 .cal .on{background:var(--work);color:var(--work-ink);font-weight:700}
 .cal .today{outline:2px solid var(--rest)}
-.cal small{display:block;font-size:11px}
+.cal small{display:block;font-size:11px;line-height:1.2;white-space:nowrap}
+body{word-break:keep-all}
+.ctrl .btn{white-space:nowrap;padding:0 4px;font-size:clamp(13px,4.2vw,17px)}
+.ctrl .btn.big{font-size:clamp(20px,7vw,26px)}
+.setchips{flex-wrap:nowrap}
+.setchips button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap}
+.setchips.pair{display:grid;grid-template-columns:1fr 1fr}
+.bodymap{position:relative;width:min(88vw,440px);aspect-ratio:921/770;background:#fff;border-radius:16px;overflow:hidden;flex:none}
+.bodymap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-height:640px){.big{font-size:min(44vw,32vh)}.btn.big{min-height:68px;font-size:22px}}
 </style>
@@ -158,7 +166,6 @@ details[open] summary{margin-bottom:8px}
       <button class="btn small ghost grow" id="swapDay">하체로 바꾸기</button>
       <button class="btn small ghost" id="openMachines">머신·무게</button>
       <button class="btn small ghost" id="openHistory">기록</button>
-      <button class="btn small ghost" id="openCal">달력</button>
     </div>
     <div class="card">
       <div class="row"><span class="label grow">이번 주</span><span class="chip">주 4회 · 상A 하A 상B 하B</span></div>
@@ -254,9 +261,10 @@ details[open] summary{margin-bottom:8px}
 
     <!-- 종료 -->
     <div class="stage scroll" id="doneView" hidden>
-      <h1>오늘 운동 끝</h1>
+      <p class="label">오늘 운동 끝 · 총 운동 시간</p>
+      <div class="num" id="doneMin" style="font-size:min(22vw,12vh);line-height:1;font-weight:800;color:var(--work)">0분</div>
+      <div class="bodymap" id="doneBody"></div>
       <p class="sub" id="doneSum"></p>
-      <div class="list" id="doneList" style="width:100%;text-align:left"></div>
     </div>
 
     <div class="ctrl" id="ctrlRow">
@@ -306,14 +314,13 @@ details[open] summary{margin-bottom:8px}
     <div class="list" id="logList"></div>
   </section>
 <section class="screen scroll" id="calendar" hidden>
-    <div class="row"><h2 class="grow">운동 달력</h2><button class="btn small ghost" data-back>닫기</button></div>
+    <div class="row"><h2 class="grow">기록</h2><button class="btn small ghost" data-back>닫기</button></div>
     <div class="row"><button class="btn small ghost" id="calPrev" aria-label="이전 달">◀</button><h3 class="grow" id="calTitle" style="text-align:center"></h3><button class="btn small ghost" id="calNext" aria-label="다음 달">▶</button></div>
     <div class="cal" id="calGrid"></div>
     <p class="mute" id="calSum"></p>
-    <div class="list" id="calList"></div>
   </section>
 </div>
-<div class="sheet" id="orderSheet" hidden><div class="card"><div class="row"><h3 class="grow">오늘 순서</h3><button class="btn small ghost" id="orderClose">닫기</button></div><div id="orderList"></div></div></div>
+<div class="sheet" id="orderSheet" hidden><div class="card"><div class="row"><h3 class="grow" id="orderTitle">오늘 순서</h3><button class="btn small ghost" id="orderClose">닫기</button></div><div id="orderList"></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -507,7 +514,7 @@ async function keepAwake() {
   try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (_) { wakeLock = null; }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active) keepAwake(); });
-function goFullscreen() { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); } catch (_) {} }
+function goFullscreen() {}
 
 /* ---------- 운동 데이터 해석 ---------- */
 /**
@@ -527,7 +534,7 @@ function exDef(id) {
 const IMG = {"assisted_pullup_dip_machine": "", "back_extension": "", "cable_face_pull": "", "cable_machine_biceps_curl": "", "cable_triceps_pushdown": "", "cable_woodchop": "", "calf_raise_machine": "", "chest_press_machine": "", "crunch_machine": "", "dumbbell_rdl": "", "elliptical": "", "glute_kickback": "", "hack_squat_machine": "", "hanging_leg_raise": "", "hip_abduction_machine": "", "hip_adduction_machine": "", "hip_thrust_machine": "", "incline_chest_press_machine": "", "lateral_raise_machine": "", "lat_pulldown": "", "leg_curl": "", "leg_extension": "", "leg_press": "", "pec_deck_fly": "", "plank": "", "rear_delt_fly_machine": "", "rowing_machine": "", "seated_cable_row": "", "seated_row_machine": "", "shoulder_press_machine": "", "smith_machine_squat": "", "stair_climber": "", "stationary_bike": "", "treadmill": ""};
 const ANIM = new Set(["ankle_rocks", "arm_circles", "assisted_pullup_dip_machine", "back_extension", "band_pull_apart", "bodyweight_squat", "butterfly_adductor", "cable_face_pull", "cable_machine_biceps_curl", "cable_triceps_pushdown", "cable_woodchop", "calf_raise_machine", "chest_press_machine", "cross_body_shoulder", "crunch_machine", "doorway_chest_stretch", "dumbbell_rdl", "elliptical", "figure_four_glute", "glute_bridge", "glute_kickback", "hack_squat_machine", "hanging_leg_raise", "hip_abduction_machine", "hip_adduction_machine", "hip_thrust_machine", "incline_chest_press_machine", "kneeling_hip_flexor", "lat_pulldown", "lat_stretch", "lateral_raise_machine", "leg_curl", "leg_extension", "leg_press", "leg_swing_front", "leg_swing_side", "overhead_triceps", "pec_deck_fly", "plank", "pushup_plus", "rear_delt_fly_machine", "rowing_machine", "scapular_wall_slide", "seated_cable_row", "seated_hamstring", "seated_row_machine", "shoulder_press_machine", "smith_machine_squat", "stair_climber", "standing_quad", "stationary_bike", "thoracic_rotation", "treadmill", "upper_trap_stretch", "walking_lunge", "wall_calf"]);
 const ANIM_AI = new Set(["ankle_rocks", "arm_circles", "assisted_pullup_dip_machine", "back_extension", "band_pull_apart", "bodyweight_squat", "butterfly_adductor", "cable_face_pull", "cable_machine_biceps_curl", "cable_triceps_pushdown", "cable_woodchop", "calf_raise_machine", "chest_press_machine", "cross_body_shoulder", "crunch_machine", "doorway_chest_stretch", "dumbbell_rdl", "elliptical", "figure_four_glute", "glute_bridge", "glute_kickback", "hack_squat_machine", "hanging_leg_raise", "hip_abduction_machine", "hip_adduction_machine", "hip_thrust_machine", "incline_chest_press_machine", "kneeling_hip_flexor", "lat_pulldown", "lat_stretch", "lateral_raise_machine", "leg_curl", "leg_extension", "leg_press", "leg_swing_front", "leg_swing_side", "overhead_triceps", "pec_deck_fly", "plank", "pushup_plus", "rear_delt_fly_machine", "rowing_machine", "scapular_wall_slide", "seated_cable_row", "seated_hamstring", "seated_row_machine", "shoulder_press_machine", "smith_machine_squat", "stair_climber", "standing_quad", "stationary_bike", "thoracic_rotation", "treadmill", "upper_trap_stretch", "walking_lunge", "wall_calf"]);
-const ANIM_N = {"ankle_rocks": 3, "arm_circles": 4, "assisted_pullup_dip_machine": 3, "back_extension": 3, "band_pull_apart": 3, "bodyweight_squat": 3, "butterfly_adductor": 3, "cable_face_pull": 3, "cable_machine_biceps_curl": 3, "cable_triceps_pushdown": 3, "cable_woodchop": 3, "calf_raise_machine": 3, "chest_press_machine": 3, "cross_body_shoulder": 3, "crunch_machine": 3, "doorway_chest_stretch": 3, "dumbbell_rdl": 3, "elliptical": 3, "figure_four_glute": 3, "glute_bridge": 3, "glute_kickback": 3, "hack_squat_machine": 3, "hanging_leg_raise": 3, "hip_abduction_machine": 3, "hip_adduction_machine": 3, "hip_thrust_machine": 3, "incline_chest_press_machine": 3, "kneeling_hip_flexor": 3, "lat_pulldown": 3, "lat_stretch": 3, "lateral_raise_machine": 3, "leg_curl": 3, "leg_extension": 3, "leg_press": 3, "leg_swing_front": 3, "leg_swing_side": 3, "overhead_triceps": 3, "pec_deck_fly": 3, "plank": 3, "pushup_plus": 3, "rear_delt_fly_machine": 3, "rowing_machine": 3, "scapular_wall_slide": 3, "seated_cable_row": 3, "seated_hamstring": 3, "seated_row_machine": 3, "shoulder_press_machine": 3, "smith_machine_squat": 3, "stair_climber": 3, "standing_quad": 3, "stationary_bike": 3, "thoracic_rotation": 3, "treadmill": 3, "upper_trap_stretch": 3, "walking_lunge": 3, "wall_calf": 3};
+const ANIM_N = {"ankle_rocks": 3, "arm_circles": 4, "assisted_pullup_dip_machine": 3, "back_extension": 3, "band_pull_apart": 3, "bodyweight_squat": 3, "butterfly_adductor": 3, "cable_face_pull": 3, "cable_machine_biceps_curl": 3, "cable_triceps_pushdown": 3, "cable_woodchop": 3, "calf_raise_machine": 3, "chest_press_machine": 4, "cross_body_shoulder": 4, "crunch_machine": 3, "doorway_chest_stretch": 3, "dumbbell_rdl": 3, "elliptical": 3, "figure_four_glute": 3, "glute_bridge": 3, "glute_kickback": 3, "hack_squat_machine": 3, "hanging_leg_raise": 3, "hip_abduction_machine": 3, "hip_adduction_machine": 3, "hip_thrust_machine": 3, "incline_chest_press_machine": 3, "kneeling_hip_flexor": 3, "lat_pulldown": 4, "lat_stretch": 3, "lateral_raise_machine": 3, "leg_curl": 3, "leg_extension": 3, "leg_press": 3, "leg_swing_front": 3, "leg_swing_side": 3, "overhead_triceps": 3, "pec_deck_fly": 4, "plank": 3, "pushup_plus": 3, "rear_delt_fly_machine": 3, "rowing_machine": 3, "scapular_wall_slide": 3, "seated_cable_row": 3, "seated_hamstring": 3, "seated_row_machine": 3, "shoulder_press_machine": 3, "smith_machine_squat": 3, "stair_climber": 3, "standing_quad": 3, "stationary_bike": 3, "thoracic_rotation": 3, "treadmill": 3, "upper_trap_stretch": 3, "walking_lunge": 3, "wall_calf": 3};
 /**
  * 동작 그림 n장(시작·중간·끝)을 겹쳐 넣음. loop 면 계속 오가고(ANIM_LOOP), 아니면 ekPose 가 박자에 맞춤.
  * @param {HTMLElement} box
@@ -774,7 +781,7 @@ function enterWork() {
   if (st.kind === 'lift') S.dur = (st.hold ? st.hold : st.reps * repSec(exDef(st.id))) * 1000;
   else if (st.kind === 'stretch') S.dur = (st.mode === 'hold' ? st.n : st.n * STR_REP) * 1000;
   else S.dur = st.min * 60000;
-  Voice.say('시작', { flush: true });
+  Cd.say('시작');
   render();
 }
 
@@ -877,7 +884,7 @@ function tick() {
   if (S.mode === 'ready') {
     const rem = (S.dur - el) / 1000, left = Math.max(1, Math.ceil(Math.min(rem, 3)));
     if (el >= S.dur) return enterWork();
-    if (rem <= 3 && left !== S.lastTick) { S.lastTick = left; Voice.say(['', '일', '이', '삼'][left], { flush: true }); }
+    if (rem <= 3 && left !== S.lastTick) { S.lastTick = left; Cd.say(['', '일', '이', '삼'][left]); }
     $('bigNum').textContent = String(left);
     return;
   }
@@ -1136,29 +1143,24 @@ function render(entry) {
   if (S.mode === 'done') {
     $('phaseChip').textContent = '완료';
     const e = entry || {};
-    $('doneSum').textContent = '총 ' + Math.round((e.secs || 0) / 60) + '분 운동 · ' + dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());
-    const box = $('doneList'); box.textContent = '';
-    (e.items || []).filter((x) => x.kind === 'lift').forEach((x) => {
-      const d = document.createElement('div'); d.className = 'item';
-      const g = document.createElement('div'); g.className = 'grow';
-      const t = document.createElement('div'); t.className = 't'; t.textContent = x.name;
-      const s = document.createElement('div'); s.className = 's'; s.textContent = (x.kg ? x.kg + 'kg · ' : '') + x.reps + '회 × ' + x.sets + '세트' + (x.feel ? ' · ' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] : '');
-      g.append(t, s); d.append(g); box.append(d);
-    });
-    main.textContent = '처음 화면'; main.className = 'btn big go';
+    $('doneMin').textContent = Math.round((e.secs || 0) / 60) + '분';
+    $('doneSum').textContent = dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());
+    renderBody($('doneBody'), [...S.steps.slice(0, S.i).map((x) => x.id), ...(e.items || []).map((x) => x.id)]);
+    main.textContent = '처음 화면'; main.className = 'btn big go'; main.style.gridColumn = '1 / -1';
     prev.hidden = true; skip.hidden = true;
     return;
   }
 
+  main.style.gridColumn = '';
   $('phaseChip').textContent = st.phase;
   $('phaseChip').className = 'chip ' + (S.mode === 'rest' ? 'rest' : 'work');
 
   if (S.mode === 'intro') {
     const isStretch = st.kind === 'stretch';
     const d = isStretch ? LIB.stretches[st.id] : exDef(st.id);
-    $('introKicker').textContent = st.phase + (st.kind === 'lift' ? ' · 다음 기계로 이동' : '');
+    $('introKicker').hidden = true;
     $('introName').textContent = st.name;
-    $('introMuscle').textContent = d.primary ? '주동근 ' + d.primary.join(', ') + (d.secondary && d.secondary.length ? ' · 보조 ' + d.secondary.join(', ') : '') : (d.target || '');
+    $('introMuscle').hidden = true;
     const ek = ANIM.has(st.id), sp = isStretch && (ek || st.id in IMG);
     $('introPhoto').hidden = isStretch && !sp;
     $('introAnimBox').hidden = !(isStretch && d.anim) || sp;
@@ -1170,9 +1172,9 @@ function render(entry) {
     if (st.kind === 'lift') {
       const w = workKg(st.id);
       $('fKg').textContent = w.body ? '-' : (w.kg ?? '?'); $('fKgL').textContent = w.body ? '맨몸' : 'kg';
-      $('fReps').textContent = st.hold || (st.lo && st.lo !== st.reps ? st.lo + '-' + st.reps : st.reps); $('fRepsL').textContent = st.hold ? '초' : '회';
+      $('fReps').textContent = st.hold || st.reps; $('fRepsL').textContent = st.hold ? '초' : '회';
       $('fSets').textContent = st.side ? st.sets / 2 + '×2' : st.sets;
-      $('kgNote').textContent = (machineOf(st.id).memo ? machineOf(st.id).memo + ' · ' : '') + w.how + (w.kg && st.warmupSet ? ' · 첫 기계는 이 무게 절반으로 10회 몸풀기 1세트 먼저' : '') + (st.side ? ' · 세트마다 왼쪽·오른쪽 번갈아' : '');
+      $('kgNote').textContent = [machineOf(st.id).memo, w.how === '저장된 작업 무게' ? '' : w.how, w.kg && st.warmupSet ? '첫 기계는 이 무게 절반으로 10회 몸풀기 1세트 먼저' : '', st.side ? '세트마다 왼쪽·오른쪽 번갈아' : ''].filter(Boolean).join(' · ');
     } else if (st.kind === 'cardio') {
       const c = st.speed ? [[st.speed.toFixed(1), 'km/h 속도'], [st.incline + '%', '경사'], [st.min, '분']] : [[st.min, '분'], ['-', ''], ['-', '']];
       $('fKg').textContent = c[0][0]; $('fKgL').textContent = c[0][1];
@@ -1203,7 +1205,7 @@ function render(entry) {
   if (S.mode === 'feel') {
     $('feelTitle').textContent = st.name + ' 끝';
     $('repDone').textContent = S.repDone;
-    $('feelQ').textContent = '모든 세트에서 ' + st.reps + '회를 채웠나요? (하한 ' + (st.lo || 8) + '회)';
+    $('feelQ').textContent = '모든 세트에서 ' + st.reps + '회를 채웠나요?';
     return;
   }
 
@@ -1506,33 +1508,6 @@ $('addMachine').addEventListener('click', () => {
 });
 
 /* ---------- 기록 ---------- */
-$('openHistory').addEventListener('click', async () => {
-  show('history');
-  const logs = await Store.listLogs();
-  const prs = {};
-  logs.forEach((l) => (l.items || []).forEach((x) => {
-    if (x.kind !== 'lift' || !x.kg) return;
-    if (!prs[x.id] || x.kg > prs[x.id].kg) prs[x.id] = { name: x.name, kg: x.kg, ts: l.ts };
-  }));
-  const pl = $('prList'); pl.textContent = '';
-  const ph = document.createElement('p'); ph.className = 'label'; ph.textContent = '종목별 최고 작업 무게'; pl.appendChild(ph);
-  Object.values(prs).forEach((p) => {
-    const d = document.createElement('div'); d.className = 'item';
-    const t = document.createElement('div'); t.className = 't grow'; t.textContent = p.name;
-    const v = document.createElement('div'); v.className = 'num'; v.style.fontSize = '24px'; v.textContent = p.kg + 'kg';
-    d.append(t, v); pl.appendChild(d);
-  });
-  if (!Object.keys(prs).length) { const e = document.createElement('p'); e.className = 'mute'; e.textContent = '아직 기록이 없습니다. 첫 운동을 끝내면 여기에 쌓입니다.'; pl.appendChild(e); }
-  const ll = $('logList'); ll.textContent = '';
-  logs.forEach((l) => {
-    const c = document.createElement('div'); c.className = 'card';
-    const dt = new Date(l.ts);
-    const h = document.createElement('h3'); h.textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dayLabel(l.day) + ' · ' + Math.round(l.secs / 60) + '분';
-    const ul = document.createElement('ul'); ul.className = 'cues';
-    fillList((l.items || []).filter((x) => x.kind === 'lift').map((x) => x.name + ' ' + (x.kg ? x.kg + 'kg ' : '') + x.reps + '×' + x.sets + (x.feel ? ' (' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] + ')' : '')), ul);
-    c.append(h, ul); ll.appendChild(c);
-  });
-});
 
 /* ---------- 2026-12-09 헬스장 메모 반영: 세트 칩·전체 진행·순서 보기·이어하기·알림·달력 ---------- */
 /** 동적 스트레칭 1회 시간(초). 2초가 빠르다는 지적으로 30% 느리게 */
@@ -1583,6 +1558,7 @@ function totalPct() {
  */
 function setChips(box, st) {
   box.textContent = '';
+  box.classList.toggle('pair', !!(st && st.side));
   if (!st || st.kind === 'cardio' || st.sets < 2) return;
   for (let k = 1; k <= st.sets; k++) {
     const b = document.createElement('button');
@@ -1609,7 +1585,9 @@ $('stepPos').addEventListener('click', () => {
     s.textContent = st.kind === 'lift' ? (workKg(st.id).kg ? workKg(st.id).kg + 'kg ' : '') + st.sets + '세트' : st.kind === 'cardio' ? st.min + '분' : '';
     d.append(n, t, s); box.appendChild(d);
   });
+  $('orderTitle').textContent = '오늘 순서 · 예상 ' + Math.round(S.steps.reduce((a, x) => a + stepSec(x), 0) / 60) + '분';
   $('orderSheet').hidden = false;
+  box.querySelectorAll('.grow').forEach((x) => fitLine(x, 11));
   box.querySelector('.cur')?.scrollIntoView({ block: 'center' });
 });
 $('orderSheet').addEventListener('click', (e) => { if (e.target.id === 'orderSheet' || e.target.id === 'orderClose') $('orderSheet').hidden = true; });
@@ -1664,9 +1642,9 @@ render = function (entry) {
 };
 document.addEventListener('visibilitychange', () => { if (S.active) { Bg.save(); if (document.visibilityState === 'visible') tick(); } });
 
-/* ---------- 달력: 운동한 날 표시 ---------- */
+/* ---------- 기록 = 달력: 운동한 날에 '상체A 21분' ---------- */
 let calYM = null;
-$('openCal').addEventListener('click', () => { const d = new Date(); calYM = [d.getFullYear(), d.getMonth()]; show('calendar'); renderCal(); });
+$('openHistory').addEventListener('click', () => { const d = new Date(); calYM = [d.getFullYear(), d.getMonth()]; show('calendar'); renderCal(); });
 $('calPrev').addEventListener('click', () => { calYM = calYM[1] ? [calYM[0], calYM[1] - 1] : [calYM[0] - 1, 11]; renderCal(); });
 $('calNext').addEventListener('click', () => { calYM = calYM[1] < 11 ? [calYM[0], calYM[1] + 1] : [calYM[0] + 1, 0]; renderCal(); });
 
@@ -1679,20 +1657,14 @@ async function renderCal() {
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), today = ymd(new Date());
   for (let k = 0; k < first.getDay(); k++) g.appendChild(document.createElement('span'));
   let cnt = 0, secs = 0;
-  const list = $('calList'); list.textContent = '';
   for (let d = 1; d <= days; d++) {
     const key = ymd(new Date(y, m, d)), c = document.createElement('span'), ls = by[key] || [];
     c.textContent = d;
     if (ls.length) {
       const s = ls.reduce((a, l) => a + (l.secs || 0), 0);
       cnt++; secs += s; c.className = 'on';
+      ls.forEach((l) => { const sm = document.createElement('small'); sm.textContent = dayLabel(l.day); c.appendChild(sm); });
       const sm = document.createElement('small'); sm.textContent = Math.round(s / 60) + '분'; c.appendChild(sm);
-      ls.forEach((l) => {
-        const it = document.createElement('div'); it.className = 'item';
-        const t = document.createElement('div'); t.className = 't grow'; t.textContent = (m + 1) + '/' + d + ' ' + dayLabel(l.day);
-        const v = document.createElement('div'); v.className = 'num'; v.style.fontSize = '22px'; v.textContent = Math.round((l.secs || 0) / 60) + '분';
-        it.append(t, v); list.appendChild(it);
-      });
     }
     if (key === today) c.classList.add('today');
     g.appendChild(c);
@@ -1700,6 +1672,89 @@ async function renderCal() {
   $('calSum').textContent = cnt ? '이번 달 ' + cnt + '번 · 총 ' + Math.round(secs / 60) + '분' : '이번 달 기록 없음';
 }
 
+/* ---------- 2026-12-11 메모 반영: 한 줄 맞춤·카운트 소리·완료 화면 근육 그림 ---------- */
+/**
+ * 글자를 줄여서라도 한 줄에 다 들어가게 함.
+ * @param {HTMLElement} el
+ * @param {number} [min] 최소 글자 크기(px)
+ */
+function fitLine(el, min = 12) {
+  if (!el || !el.offsetParent) return;
+  el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+  let s = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth + 1 && s > min) { s -= 1; el.style.fontSize = s + 'px'; }
+}
+const _render2 = render;
+// eslint-disable-next-line no-func-assign
+render = function (entry) {
+  _render2(entry);
+  ['introName', 'stageTop', 'stageName', 'feelTitle', 'doneSum'].forEach((k) => fitLine($(k)));
+};
+
+/** 카운트 '삼·이·일·시작': 첫 터치 때 소리를 미리 풀어 두고 바로 재생(늦게 열린 '이'가 '일'에 잘리던 것) */
+const Cd = {
+  buf: {}, src: null, loading: false,
+  load() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume().catch(() => {}); } catch (_) { return; }
+    if (this.loading) return;
+    this.loading = true;
+    fetch('voice/map.json').then((r) => r.json()).then((m) => ['삼', '이', '일', '시작'].forEach((w) => {
+      if (m[w]) fetch('voice/' + m[w]).then((r) => r.arrayBuffer()).then((b) => actx.decodeAudioData(b)).then((a) => { this.buf[w] = a; }).catch(() => {});
+    })).catch(() => { this.loading = false; });
+  },
+  /** @param {string} w */
+  say(w) {
+    const b = this.buf[w];
+    if (!b || !actx) { Voice.say(w, { flush: true }); return; }
+    Voice.stop();
+    try { this.src?.stop(); } catch (_) {}
+    if (actx.state === 'suspended') actx.resume().catch(() => {});
+    const s = actx.createBufferSource();
+    s.buffer = b; s.playbackRate.value = Store.profile.rate || 1; s.connect(actx.destination); s.start();
+    this.src = s;
+  },
+};
+document.addEventListener('pointerdown', () => Cd.load(), { capture: true });
+
+/* 오늘 한 운동 → 근육 부위. 주동근은 진하게, 보조근·스트레칭은 연하게 */
+const MUS = [[/가자미|비복|종아리|후경골/, 'calves'], [/광배|대원근/, 'lats'], [/내전|박근|치골/, 'adductor'], [/능형|중부 승모|중·하부 승모/, 'upperback'],
+  [/둔근|대퇴근막장근/, 'glutes'], [/대퇴사두/, 'quads'], [/삼두|딥스/, 'triceps'], [/대흉근/, 'chest'], [/복사근/, 'oblique'], [/복직근|복횡근/, 'abs'],
+  [/이두|상완근/, 'biceps'], [/상완요골|전완/, 'forearm'], [/장요근/, 'hipflexor'], [/삼각근|어깨|회전근개/, 'shoulder'], [/승모근 상부/, 'traps'],
+  [/척추기립/, 'lowerback'], [/햄스트링/, 'hams']];
+const STRETCH_MUS = {
+  arm_circles: ['shoulder'], band_pull_apart: ['upperback', 'shoulder'], scapular_wall_slide: ['upperback', 'shoulder'], thoracic_rotation: ['chest', 'oblique'],
+  pushup_plus: ['chest'], leg_swing_front: ['hams', 'hipflexor'], leg_swing_side: ['adductor', 'glutes'], bodyweight_squat: ['quads', 'glutes'], glute_bridge: ['glutes'],
+  walking_lunge: ['quads', 'glutes'], ankle_rocks: ['calves'], doorway_chest_stretch: ['chest', 'shoulder'], cross_body_shoulder: ['shoulder'], lat_stretch: ['lats'],
+  overhead_triceps: ['triceps'], upper_trap_stretch: ['traps'], standing_quad: ['quads'], seated_hamstring: ['hams'], figure_four_glute: ['glutes'],
+  kneeling_hip_flexor: ['hipflexor'], wall_calf: ['calves'], butterfly_adductor: ['adductor'],
+};
+/**
+ * 운동 id 목록 → {부위: 진하기 0~1}
+ * @param {string[]} ids
+ */
+function bodyGroups(ids) {
+  const g = {}, put = (k, v) => { g[k] = Math.max(g[k] || 0, v); };
+  ids.forEach((id) => {
+    const d = LIB.exercises[id];
+    if (d) {
+      (d.primary || []).forEach((m) => MUS.forEach(([r, k]) => { if (r.test(m)) put(k, 1); }));
+      (d.secondary || []).forEach((m) => MUS.forEach(([r, k]) => { if (r.test(m)) put(k, 0.45); }));
+    } else (STRETCH_MUS[id] || []).forEach((k) => put(k, 0.45));
+  });
+  return g;
+}
+/**
+ * 앞·뒤 전신 그림 위에 오늘 자극된 근육을 빨갛게 겹침.
+ * @param {HTMLElement} box
+ * @param {string[]} ids
+ */
+function renderBody(box, ids) {
+  box.textContent = '';
+  const base = document.createElement('img'); base.src = 'img/body/base.webp'; base.alt = '오늘 자극된 근육'; box.appendChild(base);
+  Object.entries(bodyGroups(ids)).forEach(([k, v]) => {
+    const i = document.createElement('img'); i.src = 'img/body/' + k + '.webp'; i.alt = ''; i.style.opacity = v; box.appendChild(i);
+  });
+}
 /* ---------- 부팅 ---------- */
 Voice.init();
 renderHome(); renderGuide();

@@ -180,26 +180,31 @@ CSS_ADD = """.setchips{display:flex;gap:8px;justify-content:center;flex-wrap:wra
 .cal .h{color:var(--mute);font-size:12px;min-height:0;padding:0}
 .cal .on{background:var(--work);color:var(--work-ink);font-weight:700}
 .cal .today{outline:2px solid var(--rest)}
-.cal small{display:block;font-size:11px}
+.cal small{display:block;font-size:11px;line-height:1.2;white-space:nowrap}
+body{word-break:keep-all}
+.ctrl .btn{white-space:nowrap;padding:0 4px;font-size:clamp(13px,4.2vw,17px)}
+.ctrl .btn.big{font-size:clamp(20px,7vw,26px)}
+.setchips{flex-wrap:nowrap}
+.setchips button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap}
+.setchips.pair{display:grid;grid-template-columns:1fr 1fr}
+.bodymap{position:relative;width:min(88vw,440px);aspect-ratio:@@BODY_AR@@;background:#fff;border-radius:16px;overflow:hidden;flex:none}
+.bodymap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 """
 
 HTML_ADD = """<section class="screen scroll" id="calendar" hidden>
-    <div class="row"><h2 class="grow">운동 달력</h2><button class="btn small ghost" data-back>닫기</button></div>
+    <div class="row"><h2 class="grow">기록</h2><button class="btn small ghost" data-back>닫기</button></div>
     <div class="row"><button class="btn small ghost" id="calPrev" aria-label="이전 달">◀</button><h3 class="grow" id="calTitle" style="text-align:center"></h3><button class="btn small ghost" id="calNext" aria-label="다음 달">▶</button></div>
     <div class="cal" id="calGrid"></div>
     <p class="mute" id="calSum"></p>
-    <div class="list" id="calList"></div>
   </section>
 </div>
-<div class="sheet" id="orderSheet" hidden><div class="card"><div class="row"><h3 class="grow">오늘 순서</h3><button class="btn small ghost" id="orderClose">닫기</button></div><div id="orderList"></div></div></div>
+<div class="sheet" id="orderSheet" hidden><div class="card"><div class="row"><h3 class="grow" id="orderTitle">오늘 순서</h3><button class="btn small ghost" id="orderClose">닫기</button></div><div id="orderList"></div></div></div>
 <div class="toast" id="toast" hidden></div>"""
 
 # 12/9 헬스장 메모 반영 (python/extra.js 와 짝)
 PATCHES2 = [
     ("@media (prefers-reduced-motion:reduce)", CSS_ADD + "@media (prefers-reduced-motion:reduce)"),
     ("</div>\n<div class=\"toast\" id=\"toast\" hidden></div>", HTML_ADD),
-    ('<button class="btn small ghost" id="openHistory">기록</button>',
-     '<button class="btn small ghost" id="openHistory">기록</button>\n      <button class="btn small ghost" id="openCal">달력</button>'),
     ('<span class="mute num grow" id="stepPos" style="font-size:18px">1 / 12</span>',
      '<button class="mute num grow" id="stepPos" style="font-size:18px;text-align:left;min-height:44px;text-decoration:underline dotted" aria-label="오늘 순서 보기">1 / 12</button>'),
     ('<b id="fSets">3</b><span>세트</span>', '<b id="fSets">3</b><span id="fSetsL">세트</span>'),
@@ -269,6 +274,52 @@ PATCHES2 = [
 ]
 
 
+# 2026-12-11 메모 반영 (python/extra.js 뒷부분과 짝)
+PATCHES3 = [
+    # '전체 화면을 종료하려면…' 안내 창이 매번 떠서 전체 화면 요청을 끔
+    ("function goFullscreen() { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); } catch (_) {} }",
+     "function goFullscreen() {}"),
+    # 안내 화면 위 '본운동 · 다음 기계로 이동', '주동근 …' 문구 빼기
+    ("    $('introKicker').textContent = st.phase + (st.kind === 'lift' ? ' · 다음 기계로 이동' : '');", "    $('introKicker').hidden = true;"),
+    ("    $('introMuscle').textContent = d.primary ? '주동근 ' + d.primary.join(', ') + (d.secondary && d.secondary.length ? ' · 보조 ' + d.secondary.join(', ') : '') : (d.target || '');",
+     "    $('introMuscle').hidden = true;"),
+    # 회수는 '8-12' 대신 숫자 하나
+    ("$('fReps').textContent = st.hold || (st.lo && st.lo !== st.reps ? st.lo + '-' + st.reps : st.reps);", "$('fReps').textContent = st.hold || st.reps;"),
+    ("$('feelQ').textContent = '모든 세트에서 ' + st.reps + '회를 채웠나요? (하한 ' + (st.lo || 8) + '회)';", "$('feelQ').textContent = '모든 세트에서 ' + st.reps + '회를 채웠나요?';"),
+    # '저장된 작업 무게' 문구 빼기
+    ("$('kgNote').textContent = (machineOf(st.id).memo ? machineOf(st.id).memo + ' · ' : '') + w.how + (w.kg && st.warmupSet ? ' · 첫 기계는 이 무게 절반으로 10회 몸풀기 1세트 먼저' : '') + (st.side ? ' · 세트마다 왼쪽·오른쪽 번갈아' : '');",
+     "$('kgNote').textContent = [machineOf(st.id).memo, w.how === '저장된 작업 무게' ? '' : w.how, w.kg && st.warmupSet ? '첫 기계는 이 무게 절반으로 10회 몸풀기 1세트 먼저' : '', st.side ? '세트마다 왼쪽·오른쪽 번갈아' : ''].filter(Boolean).join(' · ');"),
+    # 완료 화면: 맨 위 큰 총 시간 + 오늘 자극된 근육 전신 그림, 종목 목록은 뺌
+    ("""      <h1>오늘 운동 끝</h1>
+      <p class="sub" id="doneSum"></p>
+      <div class="list" id="doneList" style="width:100%;text-align:left"></div>""",
+     """      <p class="label">오늘 운동 끝 · 총 운동 시간</p>
+      <div class="num" id="doneMin" style="font-size:min(22vw,12vh);line-height:1;font-weight:800;color:var(--work)">0분</div>
+      <div class="bodymap" id="doneBody"></div>
+      <p class="sub" id="doneSum"></p>"""),
+    ("""    $('doneSum').textContent = '총 ' + Math.round((e.secs || 0) / 60) + '분 운동 · ' + dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());
+    const box = $('doneList'); box.textContent = '';
+    (e.items || []).filter((x) => x.kind === 'lift').forEach((x) => {
+      const d = document.createElement('div'); d.className = 'item';
+      const g = document.createElement('div'); g.className = 'grow';
+      const t = document.createElement('div'); t.className = 't'; t.textContent = x.name;
+      const s = document.createElement('div'); s.className = 's'; s.textContent = (x.kg ? x.kg + 'kg · ' : '') + x.reps + '회 × ' + x.sets + '세트' + (x.feel ? ' · ' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] : '');
+      g.append(t, s); d.append(g); box.append(d);
+    });
+    main.textContent = '처음 화면'; main.className = 'btn big go';""",
+     """    $('doneMin').textContent = Math.round((e.secs || 0) / 60) + '분';
+    $('doneSum').textContent = dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());
+    renderBody($('doneBody'), [...S.steps.slice(0, S.i).map((x) => x.id), ...(e.items || []).map((x) => x.id)]);
+    main.textContent = '처음 화면'; main.className = 'btn big go'; main.style.gridColumn = '1 / -1';"""),
+    ("  $('phaseChip').textContent = st.phase;\n", "  main.style.gridColumn = '';\n  $('phaseChip').textContent = st.phase;\n"),
+    # 3·2·1 카운트: 미리 풀어 둔 소리로 바로 재생('이'가 늦게 불려 '일'에 잘리던 것)
+    ("Voice.say(['', '일', '이', '삼'][left], { flush: true });", "Cd.say(['', '일', '이', '삼'][left]);"),
+    ("  Voice.say('시작', { flush: true });\n  render();", "  Cd.say('시작');\n  render();"),
+    # 기록 = 달력(extra.js renderCal). 글 목록 화면 처리는 뺌
+    ("$('openHistory').addEventListener('click', async () => {\n  show('history');\n  const logs = await Store.listLogs();\n  const prs = {};\n  logs.forEach((l) => (l.items || []).forEach((x) => {\n    if (x.kind !== 'lift' || !x.kg) return;\n    if (!prs[x.id] || x.kg > prs[x.id].kg) prs[x.id] = { name: x.name, kg: x.kg, ts: l.ts };\n  }));\n  const pl = $('prList'); pl.textContent = '';\n  const ph = document.createElement('p'); ph.className = 'label'; ph.textContent = '종목별 최고 작업 무게'; pl.appendChild(ph);\n  Object.values(prs).forEach((p) => {\n    const d = document.createElement('div'); d.className = 'item';\n    const t = document.createElement('div'); t.className = 't grow'; t.textContent = p.name;\n    const v = document.createElement('div'); v.className = 'num'; v.style.fontSize = '24px'; v.textContent = p.kg + 'kg';\n    d.append(t, v); pl.appendChild(d);\n  });\n  if (!Object.keys(prs).length) { const e = document.createElement('p'); e.className = 'mute'; e.textContent = '아직 기록이 없습니다. 첫 운동을 끝내면 여기에 쌓입니다.'; pl.appendChild(e); }\n  const ll = $('logList'); ll.textContent = '';\n  logs.forEach((l) => {\n    const c = document.createElement('div'); c.className = 'card';\n    const dt = new Date(l.ts);\n    const h = document.createElement('h3'); h.textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dayLabel(l.day) + ' · ' + Math.round(l.secs / 60) + '분';\n    const ul = document.createElement('ul'); ul.className = 'cues';\n    fillList((l.items || []).filter((x) => x.kind === 'lift').map((x) => x.name + ' ' + (x.kg ? x.kg + 'kg ' : '') + x.reps + '×' + x.sets + (x.feel ? ' (' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] + ')' : '')), ul);\n    c.append(h, ul); ll.appendChild(c);\n  });\n});\n", ""),
+]
+
+
 def build(src: Path) -> str:
     """원본 HTML 에 패치를 적용함.
 
@@ -279,11 +330,18 @@ def build(src: Path) -> str:
         패치된 HTML
     """
     html = src.read_text(encoding="utf-8")
-    for old, new in PATCHES + PATCHES2:
+    for old, new in PATCHES + PATCHES2 + PATCHES3:
         if html.count(old) != 1:
             raise SystemExit(f"패치 위치를 정확히 1곳에서 못 찾음: {old[:60]!r}")
         html = html.replace(old, new)
     html = html.replace("@@EXTRA@@", (Path(__file__).parent / "extra.js").read_text(encoding="utf-8") + "\n")
+    base = ROOT / "img" / "body" / "base.webp"  # 완료 화면 전신 그림(make_body.py)
+    if base.exists():
+        from PIL import Image
+        w, h = Image.open(base).size
+        html = html.replace("@@BODY_AR@@", f"{w}/{h}")
+    else:
+        html = html.replace("@@BODY_AR@@", "16/9")
     return apply_photos(apply_breathing(html))
 
 
