@@ -47,6 +47,7 @@ function totalPct() {
  */
 function setChips(box, st) {
   box.textContent = '';
+  box.classList.toggle('pair', !!(st && st.side));
   if (!st || st.kind === 'cardio' || st.sets < 2) return;
   for (let k = 1; k <= st.sets; k++) {
     const b = document.createElement('button');
@@ -73,7 +74,9 @@ $('stepPos').addEventListener('click', () => {
     s.textContent = st.kind === 'lift' ? (workKg(st.id).kg ? workKg(st.id).kg + 'kg ' : '') + st.sets + '세트' : st.kind === 'cardio' ? st.min + '분' : '';
     d.append(n, t, s); box.appendChild(d);
   });
+  $('orderTitle').textContent = '오늘 순서 · 예상 ' + Math.round(S.steps.reduce((a, x) => a + stepSec(x), 0) / 60) + '분';
   $('orderSheet').hidden = false;
+  box.querySelectorAll('.grow').forEach((x) => fitLine(x, 11));
   box.querySelector('.cur')?.scrollIntoView({ block: 'center' });
 });
 $('orderSheet').addEventListener('click', (e) => { if (e.target.id === 'orderSheet' || e.target.id === 'orderClose') $('orderSheet').hidden = true; });
@@ -128,9 +131,9 @@ render = function (entry) {
 };
 document.addEventListener('visibilitychange', () => { if (S.active) { Bg.save(); if (document.visibilityState === 'visible') tick(); } });
 
-/* ---------- 달력: 운동한 날 표시 ---------- */
+/* ---------- 기록 = 달력: 운동한 날에 '상체A 21분' ---------- */
 let calYM = null;
-$('openCal').addEventListener('click', () => { const d = new Date(); calYM = [d.getFullYear(), d.getMonth()]; show('calendar'); renderCal(); });
+$('openHistory').addEventListener('click', () => { const d = new Date(); calYM = [d.getFullYear(), d.getMonth()]; show('calendar'); renderCal(); });
 $('calPrev').addEventListener('click', () => { calYM = calYM[1] ? [calYM[0], calYM[1] - 1] : [calYM[0] - 1, 11]; renderCal(); });
 $('calNext').addEventListener('click', () => { calYM = calYM[1] < 11 ? [calYM[0], calYM[1] + 1] : [calYM[0] + 1, 0]; renderCal(); });
 
@@ -143,23 +146,101 @@ async function renderCal() {
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), today = ymd(new Date());
   for (let k = 0; k < first.getDay(); k++) g.appendChild(document.createElement('span'));
   let cnt = 0, secs = 0;
-  const list = $('calList'); list.textContent = '';
   for (let d = 1; d <= days; d++) {
     const key = ymd(new Date(y, m, d)), c = document.createElement('span'), ls = by[key] || [];
     c.textContent = d;
     if (ls.length) {
       const s = ls.reduce((a, l) => a + (l.secs || 0), 0);
       cnt++; secs += s; c.className = 'on';
+      ls.forEach((l) => { const sm = document.createElement('small'); sm.textContent = dayLabel(l.day); c.appendChild(sm); });
       const sm = document.createElement('small'); sm.textContent = Math.round(s / 60) + '분'; c.appendChild(sm);
-      ls.forEach((l) => {
-        const it = document.createElement('div'); it.className = 'item';
-        const t = document.createElement('div'); t.className = 't grow'; t.textContent = (m + 1) + '/' + d + ' ' + dayLabel(l.day);
-        const v = document.createElement('div'); v.className = 'num'; v.style.fontSize = '22px'; v.textContent = Math.round((l.secs || 0) / 60) + '분';
-        it.append(t, v); list.appendChild(it);
-      });
     }
     if (key === today) c.classList.add('today');
     g.appendChild(c);
   }
   $('calSum').textContent = cnt ? '이번 달 ' + cnt + '번 · 총 ' + Math.round(secs / 60) + '분' : '이번 달 기록 없음';
+}
+
+/* ---------- 2026-12-11 메모 반영: 한 줄 맞춤·카운트 소리·완료 화면 근육 그림 ---------- */
+/**
+ * 글자를 줄여서라도 한 줄에 다 들어가게 함.
+ * @param {HTMLElement} el
+ * @param {number} [min] 최소 글자 크기(px)
+ */
+function fitLine(el, min = 12) {
+  if (!el || !el.offsetParent) return;
+  el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+  let s = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth + 1 && s > min) { s -= 1; el.style.fontSize = s + 'px'; }
+}
+const _render2 = render;
+// eslint-disable-next-line no-func-assign
+render = function (entry) {
+  _render2(entry);
+  ['introName', 'stageTop', 'stageName', 'feelTitle', 'doneSum'].forEach((k) => fitLine($(k)));
+};
+
+/** 카운트 '삼·이·일·시작': 첫 터치 때 소리를 미리 풀어 두고 바로 재생(늦게 열린 '이'가 '일'에 잘리던 것) */
+const Cd = {
+  buf: {}, src: null, loading: false,
+  load() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume().catch(() => {}); } catch (_) { return; }
+    if (this.loading) return;
+    this.loading = true;
+    fetch('voice/map.json').then((r) => r.json()).then((m) => ['삼', '이', '일', '시작'].forEach((w) => {
+      if (m[w]) fetch('voice/' + m[w]).then((r) => r.arrayBuffer()).then((b) => actx.decodeAudioData(b)).then((a) => { this.buf[w] = a; }).catch(() => {});
+    })).catch(() => { this.loading = false; });
+  },
+  /** @param {string} w */
+  say(w) {
+    const b = this.buf[w];
+    if (!b || !actx) { Voice.say(w, { flush: true }); return; }
+    Voice.stop();
+    try { this.src?.stop(); } catch (_) {}
+    if (actx.state === 'suspended') actx.resume().catch(() => {});
+    const s = actx.createBufferSource();
+    s.buffer = b; s.playbackRate.value = Store.profile.rate || 1; s.connect(actx.destination); s.start();
+    this.src = s;
+  },
+};
+document.addEventListener('pointerdown', () => Cd.load(), { capture: true });
+
+/* 오늘 한 운동 → 근육 부위. 주동근은 진하게, 보조근·스트레칭은 연하게 */
+const MUS = [[/가자미|비복|종아리|후경골/, 'calves'], [/광배|대원근/, 'lats'], [/내전|박근|치골/, 'adductor'], [/능형|중부 승모|중·하부 승모/, 'upperback'],
+  [/둔근|대퇴근막장근/, 'glutes'], [/대퇴사두/, 'quads'], [/삼두|딥스/, 'triceps'], [/대흉근/, 'chest'], [/복사근/, 'oblique'], [/복직근|복횡근/, 'abs'],
+  [/이두|상완근/, 'biceps'], [/상완요골|전완/, 'forearm'], [/장요근/, 'hipflexor'], [/삼각근|어깨|회전근개/, 'shoulder'], [/승모근 상부/, 'traps'],
+  [/척추기립/, 'lowerback'], [/햄스트링/, 'hams']];
+const STRETCH_MUS = {
+  arm_circles: ['shoulder'], band_pull_apart: ['upperback', 'shoulder'], scapular_wall_slide: ['upperback', 'shoulder'], thoracic_rotation: ['chest', 'oblique'],
+  pushup_plus: ['chest'], leg_swing_front: ['hams', 'hipflexor'], leg_swing_side: ['adductor', 'glutes'], bodyweight_squat: ['quads', 'glutes'], glute_bridge: ['glutes'],
+  walking_lunge: ['quads', 'glutes'], ankle_rocks: ['calves'], doorway_chest_stretch: ['chest', 'shoulder'], cross_body_shoulder: ['shoulder'], lat_stretch: ['lats'],
+  overhead_triceps: ['triceps'], upper_trap_stretch: ['traps'], standing_quad: ['quads'], seated_hamstring: ['hams'], figure_four_glute: ['glutes'],
+  kneeling_hip_flexor: ['hipflexor'], wall_calf: ['calves'], butterfly_adductor: ['adductor'],
+};
+/**
+ * 운동 id 목록 → {부위: 진하기 0~1}
+ * @param {string[]} ids
+ */
+function bodyGroups(ids) {
+  const g = {}, put = (k, v) => { g[k] = Math.max(g[k] || 0, v); };
+  ids.forEach((id) => {
+    const d = LIB.exercises[id];
+    if (d) {
+      (d.primary || []).forEach((m) => MUS.forEach(([r, k]) => { if (r.test(m)) put(k, 1); }));
+      (d.secondary || []).forEach((m) => MUS.forEach(([r, k]) => { if (r.test(m)) put(k, 0.45); }));
+    } else (STRETCH_MUS[id] || []).forEach((k) => put(k, 0.45));
+  });
+  return g;
+}
+/**
+ * 앞·뒤 전신 그림 위에 오늘 자극된 근육을 빨갛게 겹침.
+ * @param {HTMLElement} box
+ * @param {string[]} ids
+ */
+function renderBody(box, ids) {
+  box.textContent = '';
+  const base = document.createElement('img'); base.src = 'img/body/base.webp'; base.alt = '오늘 자극된 근육'; box.appendChild(base);
+  Object.entries(bodyGroups(ids)).forEach(([k, v]) => {
+    const i = document.createElement('img'); i.src = 'img/body/' + k + '.webp'; i.alt = ''; i.style.opacity = v; box.appendChild(i);
+  });
 }

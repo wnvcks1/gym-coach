@@ -13,7 +13,7 @@ from PIL import Image
 from scipy import ndimage
 
 from anim3_prompt import P, panels
-from make_anim import OUT, ROOT, align
+from make_anim import OUT, ROOT
 
 SRC = ROOT / "result" / "gemini_anim3"
 RED = np.array([244, 160, 160], np.float32) / 255  # 프롬프트에 준 색
@@ -58,16 +58,53 @@ def split(ink: np.ndarray, red: np.ndarray, n: int) -> list[tuple[np.ndarray, np
     return out
 
 
+def shift(a: np.ndarray, b: np.ndarray, r: int | None) -> tuple[int, int]:
+    """b 를 (dy, dx) 옮겼을 때 a 와 선이 가장 많이 겹치는 위치(1px 단위). 안 움직이는 몸통·기구가 겹침을 좌우해서 그쪽이 맞춰짐.
+
+    Args:
+        r: 찾는 범위(px). None 이면 제한 없음
+    """
+    h, w = a.shape[0] + b.shape[0], a.shape[1] + b.shape[1]
+    c = np.fft.irfft2(np.fft.rfft2(a, (h, w)) * np.conj(np.fft.rfft2(b, (h, w))), (h, w))
+    dy = np.where(np.arange(h) > h // 2, np.arange(h) - h, np.arange(h))
+    dx = np.where(np.arange(w) > w // 2, np.arange(w) - w, np.arange(w))
+    if r is not None:
+        c[np.abs(dy) > r, :] = -np.inf
+        c[:, np.abs(dx) > r] = -np.inf
+    y, x = np.unravel_index(np.argmax(c), c.shape)
+    return int(dy[y]), int(dx[x])
+
+
+def steady(a0: np.ndarray, b0: np.ndarray, r: int, ny: int = 6, nx: int = 3) -> tuple[int, int]:
+    """안 움직이는 부분끼리 맞는 위치.
+
+    그림을 격자 칸으로 나눠 칸마다 맞는 위치를 구하고(선을 살짝 흐려 평행선끼리 잘못 맞는 것 방지),
+    선이 가장 많이 동의하는 위치를 고름. 팔만 도는 동작이면 다리·몸통 칸이, 다리만 흔드는 동작이면
+    머리·몸통 칸이 이김. 전체 겹침으로 맞추면 움직이는 팔다리에 끌려 몸통이 떨렸음.
+    """
+    a, b = ndimage.gaussian_filter(a0, 3), ndimage.gaussian_filter(b0, 3)
+    ys, xs = np.nonzero(a0 > 0.25)
+    cy = np.linspace(ys.min(), ys.max() + 1, ny + 1).astype(int)
+    cx = np.linspace(xs.min(), xs.max() + 1, nx + 1).astype(int)
+    votes = []
+    for y0, y1 in zip(cy[:-1], cy[1:]):
+        for x0, x1 in zip(cx[:-1], cx[1:]):
+            w = float(a0[y0:y1, x0:x1].sum())
+            if w < 20:
+                continue
+            ly, hy, lx, hx = max(0, y0 - r), min(b.shape[0], y1 + r), max(0, x0 - r), min(b.shape[1], x1 + r)
+            dy, dx = shift(a[y0:y1, x0:x1], b[ly:hy, lx:hx], r)
+            votes.append((dy + y0 - ly, dx + x0 - lx, w))
+    best = max(votes, key=lambda v: (sum(w for y, x, w in votes if abs(y - v[0]) <= 3 and abs(x - v[1]) <= 3), v[2]))
+    return int(best[0]), int(best[1])
+
+
 def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 800, h: int = 600, pad: float = 0.06) -> list[Image.Image]:
     """1번 칸 기준으로 나머지를 맞추고 함께 잘라 w×h 흰 캔버스 가운데에 같은 배율로 넣음."""
     base = frames[0][0]
     offs = [(0, 0)]
     for a, _ in frames[1:]:
-        if fixed:
-            offs.append((0, 0))
-        else:
-            _, dy, dx = align(base, a, False, False)
-            offs.append((dy, dx))
+        offs.append(steady(base, a, round(base.shape[1] * 0.3)))
     y0 = min(o[0] for o in offs); x0 = min(o[1] for o in offs)
     H = max(o[0] + f[0].shape[0] for o, f in zip(offs, frames)) - y0
     W = max(o[1] + f[0].shape[1] for o, f in zip(offs, frames)) - x0
