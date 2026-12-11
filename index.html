@@ -376,6 +376,7 @@ const Store = {
     try { const raw = localStorage.getItem('gym.profile'); if (raw) Object.assign(this.profile, JSON.parse(raw)); } catch (_) {}
     if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }
     if (!this.profile.n1209) { notes1209(this.profile); this.cacheLocal(); }
+    if (!this.profile.n1211) { notes1211(this.profile); this.cacheLocal(); }
     if (!window.claude?.use) return;
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
@@ -388,6 +389,7 @@ const Store = {
       if (snap.exists) this.profile = Object.assign(structuredClone(DEFAULT_PROFILE), snap.data());
       if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }
       if (!this.profile.n1209) notes1209(this.profile);
+      if (!this.profile.n1211) notes1211(this.profile);
       this.ready = true;
       this.cacheLocal();
     } catch (e) { log.warn('db init', e); }
@@ -631,7 +633,7 @@ function workKg(id) {
   if (m.work) return { kg: m.work, how: d.load === 'assist' ? '보조 무게(가벼울수록 어려움)' : '저장된 작업 무게' };
   if (d.load === 'dumbbell') return { kg: null, how: '덤벨 무게는 첫날 8~12회가 되는 걸로 고르고 머신·무게에 적어 주세요' };
   if (d.load === 'assist') return { kg: null, how: '보조 무게는 넉넉하게 시작. 10회를 채우면 한 칸씩 줄임' };
-  if (!m.max) return { kg: null, how: '첫 주 측정: 12회 하면 2~3개 남는 칸을 찾고 끝나면 적어 주세요' };
+  if (!m.max) return { kg: null, how: '' };
   const i = rungIdx(m.max);
   return { kg: LIB.ladder[Math.max(0, i - 1)], how: '노트 최대 ' + m.max + 'kg 보다 한 칸 아래에서 시작' };
 }
@@ -1171,7 +1173,7 @@ function render(entry) {
     $('fSetsL').textContent = '세트';
     if (st.kind === 'lift') {
       const w = workKg(st.id);
-      $('fKg').textContent = w.body ? '-' : (w.kg ?? '?'); $('fKgL').textContent = w.body ? '맨몸' : 'kg';
+      $('fKg').textContent = w.body ? '-' : (w.kg ?? 0); $('fKgL').textContent = w.body ? '맨몸' : 'kg';
       $('fReps').textContent = st.hold || st.reps; $('fRepsL').textContent = st.hold ? '초' : '회';
       $('fSets').textContent = st.side ? st.sets / 2 + '×2' : st.sets;
       $('kgNote').textContent = [machineOf(st.id).memo, w.how === '저장된 작업 무게' ? '' : w.how, w.kg && st.warmupSet ? '첫 기계는 이 무게 절반으로 10회 몸풀기 1세트 먼저' : '', st.side ? '세트마다 왼쪽·오른쪽 번갈아' : ''].filter(Boolean).join(' · ');
@@ -1318,8 +1320,7 @@ function renderHome() {
     g.append(t, s); it.appendChild(g); list.appendChild(it);
   });
   $('planTotal').textContent = '약 ' + Math.round(total / 60) + '분';
-  const missing = steps.filter((s) => s.kind === 'lift' && !workKg(s.id).kg && !workKg(s.id).body).length;
-  $('noteLine').textContent = missing ? '무게 미정 ' + missing + '개: 첫 주에 측정. 운동 끝나고 머신·무게에 최대 무게를 넣으면 다음부터 한 칸 아래에서 시작함.' : '';
+  $('noteLine').textContent = '';
   $('setRate').value = Store.profile.rate; $('rateOut').textContent = Number(Store.profile.rate).toFixed(1);
   $('setTempo').value = Store.profile.tempo; $('tempoOut').textContent = tempoWord(Store.profile.tempo);
 }
@@ -1755,6 +1756,39 @@ function renderBody(box, ids) {
     const i = document.createElement('img'); i.src = 'img/body/' + k + '.webp'; i.alt = ''; i.style.opacity = v; box.appendChild(i);
   });
 }
+
+/* ---------- 2026-12-11 저녁 메모: 레그 익스텐션 15kg·빠르게, 없는 기계 빼기, 상체 기록 날짜, 새 버전 자동 반영 ---------- */
+/**
+ * 12/11 헬스장에서 정한 무게를 한 번만 프로필에 넣음.
+ * @param {object} p Store.profile
+ */
+function notes1211(p) {
+  p.machines.leg_extension = Object.assign({}, p.machines.leg_extension || {}, { work: 15 });
+  p.n1211 = 1;
+}
+// 레그 익스텐션만 반복 30% 빠르게(1회 시간 × 0.7)
+LIB.exercises.leg_extension.tempo = LIB.exercises.leg_extension.tempo.map((x) => Math.round(x * 70) / 100);
+// 이 헬스장에 없는 기계는 루틴에서 뺌
+const NO_MACHINE = ['leg_curl'];
+Object.values(LIB.days).forEach((d) => { d.main = d.main.filter((x) => !NO_MACHINE.includes(x.id)); });
+// 12/11 로 찍힌 상체A 는 실제로 12/9(그저께)에 한 것 → 한 번만 날짜 옮김
+try {
+  if (!localStorage.getItem('gym.fix1211')) {
+    const arr = JSON.parse(localStorage.getItem('gym.logs') || '[]');
+    arr.forEach((l) => { if (l.day === 'upperA' && ymd(new Date(l.ts)) === '2026-12-11') l.ts -= 2 * 864e5; });
+    localStorage.setItem('gym.logs', JSON.stringify(arr));
+    localStorage.setItem('gym.fix1211', '1');
+  }
+} catch (_) {}
+// 새 버전이 깔리면 운동 중이 아닐 때 바로 새로 고침(옛 화면이 하루 종일 남던 것). 앱을 다시 볼 때마다 새 버전 확인
+if (navigator.serviceWorker) {
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !S.active) location.reload(); had = true; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+  });
+}
+
 /* ---------- 부팅 ---------- */
 Voice.init();
 renderHome(); renderGuide();

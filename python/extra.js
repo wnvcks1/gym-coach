@@ -244,3 +244,35 @@ function renderBody(box, ids) {
     const i = document.createElement('img'); i.src = 'img/body/' + k + '.webp'; i.alt = ''; i.style.opacity = v; box.appendChild(i);
   });
 }
+
+/* ---------- 2026-12-11 저녁 메모: 레그 익스텐션 15kg·빠르게, 없는 기계 빼기, 상체 기록 날짜, 새 버전 자동 반영 ---------- */
+/**
+ * 12/11 헬스장에서 정한 무게를 한 번만 프로필에 넣음.
+ * @param {object} p Store.profile
+ */
+function notes1211(p) {
+  p.machines.leg_extension = Object.assign({}, p.machines.leg_extension || {}, { work: 15 });
+  p.n1211 = 1;
+}
+// 레그 익스텐션만 반복 30% 빠르게(1회 시간 × 0.7)
+LIB.exercises.leg_extension.tempo = LIB.exercises.leg_extension.tempo.map((x) => Math.round(x * 70) / 100);
+// 이 헬스장에 없는 기계는 루틴에서 뺌
+const NO_MACHINE = ['leg_curl'];
+Object.values(LIB.days).forEach((d) => { d.main = d.main.filter((x) => !NO_MACHINE.includes(x.id)); });
+// 12/11 로 찍힌 상체A 는 실제로 12/9(그저께)에 한 것 → 한 번만 날짜 옮김
+try {
+  if (!localStorage.getItem('gym.fix1211')) {
+    const arr = JSON.parse(localStorage.getItem('gym.logs') || '[]');
+    arr.forEach((l) => { if (l.day === 'upperA' && ymd(new Date(l.ts)) === '2026-12-11') l.ts -= 2 * 864e5; });
+    localStorage.setItem('gym.logs', JSON.stringify(arr));
+    localStorage.setItem('gym.fix1211', '1');
+  }
+} catch (_) {}
+// 새 버전이 깔리면 운동 중이 아닐 때 바로 새로 고침(옛 화면이 하루 종일 남던 것). 앱을 다시 볼 때마다 새 버전 확인
+if (navigator.serviceWorker) {
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !S.active) location.reload(); had = true; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+  });
+}
