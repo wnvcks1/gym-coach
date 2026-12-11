@@ -199,7 +199,8 @@ const Cd = {
     try { this.src?.stop(); } catch (_) {}
     if (actx.state === 'suspended') actx.resume().catch(() => {});
     const s = actx.createBufferSource();
-    s.buffer = b; s.playbackRate.value = Store.profile.rate || 1; s.connect(actx.destination); s.start();
+    // 속도(1.2배)를 버퍼에 걸면 음높이까지 올라가 다른 사람 목소리처럼 들림 → 원래 속도·음높이로
+    s.buffer = b; s.connect(actx.destination); s.start();
     this.src = s;
   },
 };
