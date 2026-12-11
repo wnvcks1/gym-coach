@@ -1147,7 +1147,7 @@ function render(entry) {
     const e = entry || {};
     $('doneMin').textContent = Math.round((e.secs || 0) / 60) + '분';
     $('doneSum').textContent = dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());
-    renderBody($('doneBody'), [...S.steps.slice(0, S.i).map((x) => x.id), ...(e.items || []).map((x) => x.id)]);
+    renderBody($('doneBody'), (e.items || []).filter((x) => x.kind !== 'cardio').map((x) => x.id));
     main.textContent = '처음 화면'; main.className = 'btn big go'; main.style.gridColumn = '1 / -1';
     prev.hidden = true; skip.hidden = true;
     return;
@@ -1711,7 +1711,8 @@ const Cd = {
     try { this.src?.stop(); } catch (_) {}
     if (actx.state === 'suspended') actx.resume().catch(() => {});
     const s = actx.createBufferSource();
-    s.buffer = b; s.playbackRate.value = Store.profile.rate || 1; s.connect(actx.destination); s.start();
+    // 속도(1.2배)를 버퍼에 걸면 음높이까지 올라가 다른 사람 목소리처럼 들림 → 원래 속도·음높이로
+    s.buffer = b; s.connect(actx.destination); s.start();
     this.src = s;
   },
 };

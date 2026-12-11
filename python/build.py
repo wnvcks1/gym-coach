@@ -309,7 +309,7 @@ PATCHES3 = [
     main.textContent = '처음 화면'; main.className = 'btn big go';""",
      """    $('doneMin').textContent = Math.round((e.secs || 0) / 60) + '분';
     $('doneSum').textContent = dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());
-    renderBody($('doneBody'), [...S.steps.slice(0, S.i).map((x) => x.id), ...(e.items || []).map((x) => x.id)]);
+    renderBody($('doneBody'), (e.items || []).filter((x) => x.kind !== 'cardio').map((x) => x.id));
     main.textContent = '처음 화면'; main.className = 'btn big go'; main.style.gridColumn = '1 / -1';"""),
     ("  $('phaseChip').textContent = st.phase;\n", "  main.style.gridColumn = '';\n  $('phaseChip').textContent = st.phase;\n"),
     # 3·2·1 카운트: 미리 풀어 둔 소리로 바로 재생('이'가 늦게 불려 '일'에 잘리던 것)
