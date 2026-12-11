@@ -180,28 +180,28 @@ render = function (entry) {
   ['introName', 'stageTop', 'stageName', 'feelTitle', 'doneSum'].forEach((k) => fitLine($(k)));
 };
 
-/** 카운트 '삼·이·일·시작': 첫 터치 때 소리를 미리 풀어 두고 바로 재생(늦게 열린 '이'가 '일'에 잘리던 것) */
+/**
+ * 카운트 '삼·이·일·시작': 첫 터치 때 미리 받아 둔 소리를 바로 재생(늦게 열린 '이'가 '일'에 잘리던 것).
+ * 다른 말과 똑같이 <audio> 로 틀어야 같은 목소리로 들림 — 버퍼 재생은 속도를 올리면 음높이까지 바뀌었음.
+ */
 const Cd = {
-  buf: {}, src: null, loading: false,
+  el: {}, loading: false,
   load() {
-    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume().catch(() => {}); } catch (_) { return; }
     if (this.loading) return;
     this.loading = true;
     fetch('voice/map.json').then((r) => r.json()).then((m) => ['삼', '이', '일', '시작'].forEach((w) => {
-      if (m[w]) fetch('voice/' + m[w]).then((r) => r.arrayBuffer()).then((b) => actx.decodeAudioData(b)).then((a) => { this.buf[w] = a; }).catch(() => {});
+      if (!m[w]) return;
+      const a = new Audio('voice/' + m[w]); a.preload = 'auto'; a.load(); this.el[w] = a;
     })).catch(() => { this.loading = false; });
   },
   /** @param {string} w */
   say(w) {
-    const b = this.buf[w];
-    if (!b || !actx) { Voice.say(w, { flush: true }); return; }
+    const a = this.el[w];
+    if (!a) { Voice.say(w, { flush: true }); return; }
     Voice.stop();
-    try { this.src?.stop(); } catch (_) {}
-    if (actx.state === 'suspended') actx.resume().catch(() => {});
-    const s = actx.createBufferSource();
-    // 속도(1.2배)를 버퍼에 걸면 음높이까지 올라가 다른 사람 목소리처럼 들림 → 원래 속도·음높이로
-    s.buffer = b; s.connect(actx.destination); s.start();
-    this.src = s;
+    Object.values(this.el).forEach((x) => { if (x !== a) x.pause(); });
+    a.playbackRate = Store.profile.rate || 1; a.currentTime = 0;
+    a.play().catch(() => Voice.say(w, { flush: true }));
   },
 };
 document.addEventListener('pointerdown', () => Cd.load(), { capture: true });
