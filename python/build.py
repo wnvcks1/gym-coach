@@ -392,7 +392,7 @@ setInterval(() => {
   document.querySelectorAll('.ek[data-loop]').forEach((b) => {
     if (!b.offsetParent) return;
     const n = b.querySelectorAll('img').length, cyc = CYC.has(b.dataset.id);
-    const T = cyc ? 4000 : 1800 * (n - 1) + 1800, t = (Date.now() % T) / T;
+    const T = cyc ? 4000 : 5400, t = (Date.now() % T) / T;
     const e = (x) => x * x * (3 - 2 * x);
     ekPose(cyc ? t : t < 0.12 ? 0 : t < 0.47 ? e((t - 0.12) / 0.35) : t < 0.6 ? 1 : t < 0.95 ? 1 - e((t - 0.6) / 0.35) : 0, b);
   });
