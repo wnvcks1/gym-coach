@@ -265,9 +265,9 @@ PATCHES2 = [
      "$('doneSum').textContent = '총 ' + Math.round((e.secs || 0) / 60) + '분 운동 · ' + dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());"),
     # 12/9 무게·메모 한 번 반영 (db 경로 포함)
     ("if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }",
-     "if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }\n    if (!this.profile.n1209) { notes1209(this.profile); this.cacheLocal(); }"),
+     "if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }\n    if (!this.profile.n1209) { notes1209(this.profile); this.cacheLocal(); }\n    if (!this.profile.n1211) { notes1211(this.profile); this.cacheLocal(); }"),
     ("      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n",
-     "      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n      if (!this.profile.n1209) notes1209(this.profile);\n"),
+     "      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n      if (!this.profile.n1209) notes1209(this.profile);\n      if (!this.profile.n1211) notes1211(this.profile);\n"),
     ("  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n}", "  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n  Bg.ask();\n}"),
     ("/* ---------- 부팅 ---------- */", "@@EXTRA@@/* ---------- 부팅 ---------- */"),
     ("Store.init().then(() => { if (!S.active) renderHome(); });", "Bg.restore();\nStore.init().then(() => { if (!S.active) renderHome(); });"),
@@ -313,6 +313,11 @@ PATCHES3 = [
     main.textContent = '처음 화면'; main.className = 'btn big go'; main.style.gridColumn = '1 / -1';"""),
     ("  $('phaseChip').textContent = st.phase;\n", "  main.style.gridColumn = '';\n  $('phaseChip').textContent = st.phase;\n"),
     # 3·2·1 카운트: 미리 풀어 둔 소리로 바로 재생('이'가 늦게 불려 '일'에 잘리던 것)
+    # 12/11 저녁 메모: 모르는 무게는 '?' 대신 0kg, '첫 주 측정' 안내 빼기
+    ("$('fKg').textContent = w.body ? '-' : (w.kg ?? '?');", "$('fKg').textContent = w.body ? '-' : (w.kg ?? 0);"),
+    ("  if (!m.max) return { kg: null, how: '첫 주 측정: 12회 하면 2~3개 남는 칸을 찾고 끝나면 적어 주세요' };", "  if (!m.max) return { kg: null, how: '' };"),
+    ("  const missing = steps.filter((s) => s.kind === 'lift' && !workKg(s.id).kg && !workKg(s.id).body).length;\n  $('noteLine').textContent = missing ? '무게 미정 ' + missing + '개: 첫 주에 측정. 운동 끝나고 머신·무게에 최대 무게를 넣으면 다음부터 한 칸 아래에서 시작함.' : '';",
+     "  $('noteLine').textContent = '';"),
     ("Voice.say(['', '일', '이', '삼'][left], { flush: true });", "Cd.say(['', '일', '이', '삼'][left]);"),
     ("  Voice.say('시작', { flush: true });\n  render();", "  Cd.say('시작');\n  render();"),
     # 기록 = 달력(extra.js renderCal). 글 목록 화면 처리는 뺌
