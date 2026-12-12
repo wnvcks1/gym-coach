@@ -157,7 +157,7 @@ def solid(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
     return round(ya - yb), round(xa - xb)
 
 
-ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
+ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
           "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid}  # 벽·매트가 그대로
 
 

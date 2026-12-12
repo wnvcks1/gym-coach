@@ -14,7 +14,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "result" / "body" / "chart.png"
 OUT = ROOT / "img" / "body"
-RED = (226, 74, 74)
+RED = (244, 160, 160)  # 연한 핑크(동작 그림과 같은 색)
 
 # 근육군 → 색칠표에서 지정한 색(그림에서 실측한 값에 가깝게)
 PAL = {
