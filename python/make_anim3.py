@@ -178,6 +178,58 @@ ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet
 DROP = {"hip_abduction_machine": (0,), "leg_swing_front": (1,)}
 
 
+def layered(frames: list[tuple[np.ndarray, np.ndarray]]) -> list[tuple[np.ndarray, np.ndarray]]:
+    """기계·몸통 고정 레이어 합성. 1번 칸의 기계를 배경으로 깔고, 칸마다 사람만 오려 몸통이 1번 칸과 겹치게 옮겨 얹음.
+
+    Gemini가 칸마다 기계 모양·사람 위치를 조금씩 다르게 그려 기계와 몸이 같이 흔들리던 것 방지. 팔다리만 움직임.
+    기계 = 검게 칠한 덩어리(+둘레 6px), 사람 = 나머지 선. 사람 윤곽 안을 흰색으로 채워 뒤 기계를 가림.
+    """
+    H = max(a.shape[0] for a, _ in frames); W = max(a.shape[1] for a, _ in frames)
+    pad = lambda x: np.pad(x, ((0, H - x.shape[0]), (0, W - x.shape[1])))
+    cut = []
+    for a, r in frames:
+        a, r = pad(a), pad(r)
+        mach = ndimage.binary_dilation(ndimage.minimum_filter(a, 7) > 0.5, iterations=6) & (a > 0) & (r < 0.05)
+        pin = np.where(mach, 0, a)
+        lab, _ = ndimage.label(ndimage.binary_dilation(pin > 0, iterations=4))
+        area = np.bincount(lab.ravel()); area[0] = 0
+        pin[lab != area.argmax()] = 0  # 사람 = 가장 큰 선 덩어리. 기계 테두리·받침 부스러기는 버림
+        sil = ndimage.binary_fill_holes(ndimage.binary_closing(pin > 0, iterations=3))
+        cut.append((np.where(mach, a, 0), pin, r, sil))
+    bg = cut[0][0]
+    # 1번 칸 발에 가려 비어 있던 벨트는 같은 줄의 가장 가까운 벨트 픽셀로 메움(벨트는 가로로 곧음)
+    hole = ndimage.binary_dilation(cut[0][3], iterations=4)
+    py = np.nonzero(cut[0][1].any(1))[0]
+    hole[:py.max() - int((py.max() - py.min()) * 0.1)] = False  # 발밑만
+    _, (iy, ix) = ndimage.distance_transform_edt(hole, sampling=(1e6, 1), return_indices=True)
+    bg = bg[iy, ix]
+    ys = np.nonzero(cut[0][1].any(1))[0]
+    top = slice(ys.min(), ys.min() + int((ys.max() - ys.min()) * 0.5))  # 머리~엉덩이: 몸통 기준
+    ref = np.zeros_like(bg); ref[top] = cut[0][1][top]
+    rb = ndimage.gaussian_filter(ref, 2)
+    out = []
+    for _, pin, r, sil in cut:
+        best = None
+        for z in np.linspace(0.92, 1.08, 9):  # 칸마다 사람 크기가 조금씩 달라 크기도 맞춤
+            zp = ndimage.zoom(pin, z, order=1)[:H, :W]; zp = np.pad(zp, ((0, H - zp.shape[0]), (0, W - zp.shape[1])))
+            q = np.zeros_like(zp); yq = np.nonzero(zp.any(1))[0]; n = top.stop - top.start
+            q[yq.min():yq.min() + n] = zp[yq.min():yq.min() + n]
+            dy, dx = shift(rb, ndimage.gaussian_filter(q, 2), round(W * 0.15))
+            sc = float((rb * ndimage.shift(ndimage.gaussian_filter(q, 2), (dy, dx), order=0)).sum()) / np.sqrt(float((q ** 2).sum()) + 1e-6)
+            if best is None or sc > best[0]:
+                best = (sc, z, dy, dx)
+        _, z, dy, dx = best
+        def mv(x):
+            x = ndimage.zoom(x.astype(np.float32), z, order=1)[:H, :W]
+            return ndimage.shift(np.pad(x, ((0, H - x.shape[0]), (0, W - x.shape[1]))), (dy, dx), order=0)
+        pin, r, sil = mv(pin), mv(r), mv(sil) > 0.5
+        out.append((np.maximum(np.where(sil, 0, bg), pin), r))
+    return out
+
+
+LAYER = {"treadmill"}
+
+
 def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 800, h: int = 600, pad: float = 0.06, anchor=None) -> list[Image.Image]:
     """1번 칸 기준으로 나머지를 맞추고 함께 잘라 w×h 흰 캔버스 가운데에 같은 배율로 넣음."""
     base = frames[0][0]
@@ -211,7 +263,9 @@ def convert(i: str) -> int:
     frames = [f for k, f in enumerate(split(*load(SRC / f"{i}-tri.png"), n)) if k not in DROP.get(i, ())]
     eq = P[i][0]
     free = not eq or "band" in eq or "dumbbell" in eq  # 고정된 물체가 없는 동작은 칸 좌표 그대로
-    ims = compose(frames, fixed=free, anchor=ANCHOR.get(i))
+    if i in LAYER:
+        frames = layered(frames)
+    ims = compose(frames, fixed=free, anchor=(lambda p, q: (0, 0)) if i in LAYER else ANCHOR.get(i))
     for old in OUT.glob(f"{i}-[0-9].webp"):
         old.unlink()
     for k, im in enumerate(ims, 1):
