@@ -357,6 +357,8 @@ ANIM_JS = """/**
  * @param {boolean} loop
  */
 function fillAnim(box, id, loop) {
+  if (box.dataset.id === id && !!box.dataset.loop === !!loop && box.querySelector('.ek2')) return;  // 같은 그림이면 다시 안 깔아 처음부터 안 돌아감
+  box.dataset.t0 = Date.now();
   box.textContent = ''; box.classList.add('ek'); box.dataset.id = id;
   if (loop) box.dataset.loop = '1'; else delete box.dataset.loop;
   for (let n = 1; n <= (ANIM_N[id] || 2); n++) {
@@ -386,14 +388,15 @@ function ekPose(f, box) {
   const p = cyc ? (f % 1) * n : f * (n - 1), back = cyc && p > n - 1 ? n - p : 1;
   top.forEach((im, k) => { im.style.opacity = (Math.max(0, Math.min(1, p - k)) * back).toFixed(2); });
 }
-const CYC = new Set(['arm_circles', 'treadmill']);
-const CYC_T = { treadmill: 1600 };  // 걷기 한 사이클(두 걸음) 1.6초
+const CYC = new Set(['arm_circles', 'treadmill', 'elliptical', 'stair_climber', 'stationary_bike']);
+// 한 사이클 시간: 걷기 두 걸음 1.6초, 일립티컬 한 바퀴 1.4초, 계단 두 칸 1.8초, 페달 한 바퀴 1초
+const CYC_T = { treadmill: 1600, elliptical: 1400, stair_climber: 1800, stationary_bike: 1000 };
 // 안내 화면 그림 반복: 시작에서 잠깐 멈춤 → 끝까지 → 멈춤 → 되돌아옴 (원 동작은 한 방향으로 계속)
 setInterval(() => {
   document.querySelectorAll('.ek[data-loop]').forEach((b) => {
     if (!b.offsetParent) return;
     const n = b.querySelectorAll('img').length, cyc = CYC.has(b.dataset.id);
-    const T = cyc ? CYC_T[b.dataset.id] || 4000 : 5400, t = (Date.now() % T) / T;
+    const T = cyc ? CYC_T[b.dataset.id] || 4000 : 5400, t = ((Date.now() - (+b.dataset.t0 || 0)) % T) / T;
     const e = (x) => x * x * (3 - 2 * x);
     ekPose(cyc ? t : t < 0.12 ? 0 : t < 0.47 ? e((t - 0.12) / 0.35) : t < 0.6 ? 1 : t < 0.95 ? 1 - e((t - 0.6) / 0.35) : 0, b);
   });

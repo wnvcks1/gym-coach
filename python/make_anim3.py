@@ -157,8 +157,25 @@ def solid(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
     return round(ya - yb), round(xa - xb)
 
 
-ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
+def base(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
+    """기계 받침(검게 칠한 덩어리의 맨 아래 6%)의 바닥 높이·가로 중심이 같아지는 위치. 페달·손잡이가 도는 유산소 기계용."""
+    def foot(x: np.ndarray) -> tuple[int, float]:
+        ys, xs = np.nonzero(ndimage.minimum_filter(x, 7) > 0.5)
+        keep = xs <= xs.min() + (xs.max() - xs.min()) * 0.6  # 왼쪽 60%만: 마지막 칸 오른쪽 아래 Gemini 표시가 받침에 붙어 잡히던 것 방지
+        ys, xs = ys[keep], xs[keep]
+        bot = np.percentile(ys, 99.5)
+        band = (ys >= bot - (bot - ys.min()) * 0.06) & (ys <= bot)
+        return int(bot), float(xs[band].min())  # 받침 왼쪽 끝
+    (ya, xa), (yb, xb) = foot(a0), foot(b0)
+    return ya - yb, round(xa - xb)
+
+
+ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet, "treadmill": base, "elliptical": base, "stair_climber": base, "stationary_bike": base, "glute_kickback": base, "standing_quad": base, "hip_abduction_machine": feet, "hip_adduction_machine": feet, "calf_raise_machine": base, "wall_calf": solid,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
           "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid}  # 벽·매트가 그대로
+
+
+# 버릴 칸(0부터): 어브덕션 첫 칸은 기계 크기가 달라 튐, 앞차기 2번 칸은 다리가 뒤로 가 순서가 꼬임
+DROP = {"hip_abduction_machine": (0,), "leg_swing_front": (1,)}
 
 
 def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 800, h: int = 600, pad: float = 0.06, anchor=None) -> list[Image.Image]:
@@ -191,7 +208,7 @@ def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 8
 def convert(i: str) -> int:
     """한 종목 변환. 저장한 장 수를 돌려줌."""
     n = panels(i)
-    frames = split(*load(SRC / f"{i}-tri.png"), n)
+    frames = [f for k, f in enumerate(split(*load(SRC / f"{i}-tri.png"), n)) if k not in DROP.get(i, ())]
     eq = P[i][0]
     free = not eq or "band" in eq or "dumbbell" in eq  # 고정된 물체가 없는 동작은 칸 좌표 그대로
     ims = compose(frames, fixed=free, anchor=ANCHOR.get(i))
