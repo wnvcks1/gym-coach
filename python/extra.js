@@ -277,3 +277,18 @@ if (navigator.serviceWorker) {
     if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
   });
 }
+
+/* ---------- 2026-12-12: 완료 화면 몸 그림은 오늘 근력 운동 부위만(스트레칭·유산소 제외) ---------- */
+/**
+ * 완료 화면에 칠할 근력 운동 id. 끝낸 것 + 중간에 건너뛰며 지나간 것. 하나도 없으면(바로 종료) 오늘 계획의 근력 운동.
+ * @param {object} e 세션 요약
+ * @returns {string[]}
+ */
+function todayLifts(e) {
+  const lift = (x) => x && x.kind === 'lift';
+  let ids = (e.items || []).filter(lift).map((x) => x.id);
+  S.steps.slice(0, S.i + 1).filter(lift).forEach((x) => ids.push(x.id));
+  if (!ids.length) ids = S.steps.filter(lift).map((x) => x.id);
+  return [...new Set(ids)];
+}
+

@@ -309,7 +309,7 @@ PATCHES3 = [
     main.textContent = '처음 화면'; main.className = 'btn big go';""",
      """    $('doneMin').textContent = Math.round((e.secs || 0) / 60) + '분';
     $('doneSum').textContent = dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());
-    renderBody($('doneBody'), (e.items || []).filter((x) => x.kind !== 'cardio').map((x) => x.id));
+    renderBody($('doneBody'), todayLifts(e));
     main.textContent = '처음 화면'; main.className = 'btn big go'; main.style.gridColumn = '1 / -1';"""),
     ("  $('phaseChip').textContent = st.phase;\n", "  main.style.gridColumn = '';\n  $('phaseChip').textContent = st.phase;\n"),
     # 3·2·1 카운트: 미리 풀어 둔 소리로 바로 재생('이'가 늦게 불려 '일'에 잘리던 것)
@@ -386,13 +386,14 @@ function ekPose(f, box) {
   const p = cyc ? (f % 1) * n : f * (n - 1), back = cyc && p > n - 1 ? n - p : 1;
   top.forEach((im, k) => { im.style.opacity = (Math.max(0, Math.min(1, p - k)) * back).toFixed(2); });
 }
-const CYC = new Set(['arm_circles']);
+const CYC = new Set(['arm_circles', 'treadmill']);
+const CYC_T = { treadmill: 1600 };  // 걷기 한 사이클(두 걸음) 1.6초
 // 안내 화면 그림 반복: 시작에서 잠깐 멈춤 → 끝까지 → 멈춤 → 되돌아옴 (원 동작은 한 방향으로 계속)
 setInterval(() => {
   document.querySelectorAll('.ek[data-loop]').forEach((b) => {
     if (!b.offsetParent) return;
     const n = b.querySelectorAll('img').length, cyc = CYC.has(b.dataset.id);
-    const T = cyc ? 4000 : 5400, t = (Date.now() % T) / T;
+    const T = cyc ? CYC_T[b.dataset.id] || 4000 : 5400, t = (Date.now() % T) / T;
     const e = (x) => x * x * (3 - 2 * x);
     ekPose(cyc ? t : t < 0.12 ? 0 : t < 0.47 ? e((t - 0.12) / 0.35) : t < 0.6 ? 1 : t < 0.95 ? 1 - e((t - 0.6) / 0.35) : 0, b);
   });

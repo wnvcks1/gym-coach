@@ -90,8 +90,16 @@ def prompt(k: str) -> str:
             "panels; never mirror or rotate him.")
 
 
+GRID = {"treadmill": (2, 4)}
+CUT = {"cable_face_pull": 4}  # 5칸 중 앞 4칸만 씀: Gemini 가 5칸째에 손을 머리 위로 올려 자세가 틀림  # 걷기 한 사이클 8칸: 가로 한 줄에 다 넣으면 너무 작아서 2줄×4칸으로 그림
+
+
 def panels(k: str) -> int:
     """칸 수."""
+    if k in GRID:
+        return GRID[k][0] * GRID[k][1]
+    if k in CUT:
+        return CUT[k]
     return 5 if k in N5 else SPECIAL[k][0] if k in SPECIAL else 4 if k in N4 else 3
 
 
