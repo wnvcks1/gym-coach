@@ -144,7 +144,7 @@ PATCHES = [
     ('aria-label="스트레칭 동작"></svg>\n      <p class="sub" id="stageTop">',
      'aria-label="스트레칭 동작"></svg>\n      <div class="photo ek" id="stageEk" hidden style="width:min(60vw,240px)"></div>\n      <p class="sub" id="stageTop">'),
     (".photo img{width:100%;height:100%;object-fit:cover}",
-     ".photo img{width:100%;height:100%;object-fit:cover}\n.ek{position:relative;background:#fff}\n.ek img{position:absolute;inset:0;object-fit:contain}\n.ek .ek2{opacity:0;transition:opacity .12s linear}\n.ek .ek2.loop{transition:none;animation:ek 3.6s ease-in-out infinite}\n@keyframes ek{0%,22%{opacity:0}42%,64%{opacity:1}86%,100%{opacity:0}}"),
+     ".photo img{width:100%;height:100%;object-fit:cover}\n.ek{position:relative;background:#fff}\n.ek img{position:absolute;inset:0;object-fit:contain}\n.ek .ek2{opacity:0}\n.ek .ek2.loop{transition:none;animation:ek 3.6s ease-in-out infinite}\n@keyframes ek{0%,22%{opacity:0}42%,64%{opacity:1}86%,100%{opacity:0}}"),
     ("function fillPhoto(box, assetId, empty) {\n  box.textContent = '';",
      "function fillPhoto(box, assetId, empty) {\n  box.textContent = ''; box.classList.remove('ek');"),
     # 세트 중 화면: 동작 그림이 있으면 졸라맨 대신 보여주고, 박자에 맞춰 시작↔끝 자세를 오감
@@ -376,6 +376,7 @@ function fillAnim(box, id, loop) {
 }
 /**
  * 그림 자세. 0=시작, 1=끝(사이 값은 중간 그림을 거쳐 감). 원 동작(CYC)은 1 에서 다시 시작 자세로 이어짐.
+ * 한 번에 그림 한 장만 보임: 두 장을 반투명으로 겹치면 팔다리가 여러 개로 보이는 잔상이 생김 (Chan 2026-12-16)
  * @param {number} f
  * @param {HTMLElement} [box]
  */
@@ -385,8 +386,8 @@ function ekPose(f, box) {
   if (!top.length) return;
   const n = top.length + 1, cyc = CYC.has(box.dataset.id);
   f = Math.max(0, Math.min(1, f));
-  const p = cyc ? (f % 1) * n : f * (n - 1), back = cyc && p > n - 1 ? n - p : 1;
-  top.forEach((im, k) => { im.style.opacity = (Math.max(0, Math.min(1, p - k)) * back).toFixed(2); });
+  const i = cyc ? Math.floor((f % 1) * n) % n : Math.round(f * (n - 1));
+  top.forEach((im, k) => { im.style.opacity = k + 1 === i ? '1' : '0'; });
 }
 const CYC = new Set(['arm_circles', 'treadmill', 'elliptical', 'stair_climber', 'stationary_bike']);
 // 한 사이클 시간: 걷기 두 걸음 1.6초, 일립티컬 한 바퀴 1.4초, 계단 두 칸 1.8초, 페달 한 바퀴 1초
