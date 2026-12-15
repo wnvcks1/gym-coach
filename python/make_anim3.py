@@ -5,6 +5,7 @@
 
 사용: python make_anim3.py [id ...]
 """
+import json
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from anim3_prompt import P, panels
+from anim3_prompt import GRID, P, panels
 from make_anim import OUT, ROOT
 
 SRC = ROOT / "result" / "gemini_anim3"
@@ -22,8 +23,8 @@ RED = np.array([244, 160, 160], np.float32) / 255  # 프롬프트에 준 색
 def load(p: Path) -> tuple[np.ndarray, np.ndarray]:
     """(선 진하기, 빨강 세기) 두 배열. 둘 다 0~1. 오른쪽 아래 Gemini 별표는 지움."""
     im = Image.open(p).convert("RGB")
-    if im.width > 2040:
-        im = im.resize((2040, round(im.height * 2040 / im.width)), Image.LANCZOS)
+    if im.width > 3000:  # 2줄 8칸을 한 줄로 이은 그림(약 2900px)은 줄이지 않음: 칸당 폭이 255px로 떨어져 흐려짐
+        im = im.resize((3000, round(im.height * 3000 / im.width)), Image.LANCZOS)
     x = np.asarray(im, np.float32) / 255
     r, g, b = x[..., 0], x[..., 1], x[..., 2]
     red = np.clip((r - (g + b) / 2 - 0.08) / 0.25, 0, 1) * (r > 0.55)
@@ -165,12 +166,14 @@ def base(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
         ys, xs = ys[keep], xs[keep]
         bot = np.percentile(ys, 99.5)
         band = (ys >= bot - (bot - ys.min()) * 0.06) & (ys <= bot)
+        if not band.any():  # 받침이 얇아 99.5% 선과 맨 아래 사이에 점이 없을 때
+            band = ys >= bot - (bot - ys.min()) * 0.06
         return int(bot), float(xs[band].min())  # 받침 왼쪽 끝
     (ya, xa), (yb, xb) = foot(a0), foot(b0)
     return ya - yb, round(xa - xb)
 
 
-ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet, "treadmill": base, "elliptical": base, "stair_climber": base, "stationary_bike": base, "glute_kickback": base, "standing_quad": base, "hip_abduction_machine": feet, "hip_adduction_machine": feet, "calf_raise_machine": base, "wall_calf": solid,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
+ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet, "treadmill": base, "elliptical": base, "stair_climber": base, "stationary_bike": base, "glute_kickback": solid, "standing_quad": base, "hip_abduction_machine": feet, "hip_adduction_machine": feet, "calf_raise_machine": base, "wall_calf": solid,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
           "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid}  # 벽·매트가 그대로
 
 
@@ -257,15 +260,40 @@ def compose(frames: list[tuple[np.ndarray, np.ndarray]], fixed: bool, w: int = 8
     return out
 
 
+def rows_same_size(frames: list[tuple[np.ndarray, np.ndarray]], eq: bool) -> list[tuple[np.ndarray, np.ndarray]]:
+    """2줄 8칸 그림의 아랫줄(5~8칸)을 윗줄 크기에 맞춤. Gemini 는 줄마다 2~3% 다른 크기로 그려 번갈아 끼우면 기계·몸이 커졌다 작아졌다 함.
+
+    기계가 있으면 검게 칠한 덩어리 높이, 없으면 선 전체 높이의 줄별 중앙값으로 비율을 잼.
+    """
+    def hgt(a: np.ndarray) -> int:
+        ys = np.nonzero((ndimage.minimum_filter(a, 7) > 0.5) if eq else (a > 0.25))[0]
+        return int(ys.max() - ys.min()) if len(ys) else 0
+    hs = [hgt(a) for a, _ in frames]
+    top, bot = np.median(hs[:4]), np.median(hs[4:])
+    z = top / bot if bot else 1.0
+    if abs(z - 1) < 0.01 or abs(z - 1) > 0.15:
+        return frames
+    return frames[:4] + [(ndimage.zoom(a, z, order=1), ndimage.zoom(r, z, order=1)) for a, r in frames[4:]]
+
+
+_fo = Path(__file__).parent / "anim8_order.json"
+ORDER = json.loads(_fo.read_text("utf-8")) if _fo.exists() else {}
+
+
 def convert(i: str) -> int:
     """한 종목 변환. 저장한 장 수를 돌려줌."""
     n = panels(i)
-    frames = [f for k, f in enumerate(split(*load(SRC / f"{i}-tri.png"), n)) if k not in DROP.get(i, ())]
+    frames = [f for k, f in enumerate(split(*load(SRC / f"{i}-tri.png"), n)) if k not in (() if GRID.get(i) == (2, 4) else DROP.get(i, ()))]  # 8칸 새 그림엔 옛 버릴 칸 규칙 안 씀
     eq = P[i][0]
     free = not eq or "band" in eq or "dumbbell" in eq  # 고정된 물체가 없는 동작은 칸 좌표 그대로
     if i in LAYER:
         frames = layered(frames)
-    ims = compose(frames, fixed=free, anchor=(lambda p, q: (0, 0)) if i in LAYER else ANCHOR.get(i))
+    if GRID.get(i) == (2, 4) and len(frames) == 8 and i not in LAYER:
+        frames = rows_same_size(frames, bool(eq))
+    anc = ANCHOR.get(i) or (base if GRID.get(i) == (2, 4) and eq and not free else None)  # 8칸 기계 종목: 몸이 아니라 기계 받침을 고정
+    ims = compose(frames, fixed=free, anchor=(lambda p, q: (0, 0)) if i in LAYER else anc)
+    if i in ORDER:  # Gemini 가 아랫줄을 조금 되돌려 그린 종목: 몸 위치 순으로 다시 세움(take8.py 가 적음)
+        ims = [ims[j - 1] for j in ORDER[i]]
     for old in OUT.glob(f"{i}-[0-9].webp"):
         old.unlink()
     for k, im in enumerate(ims, 1):

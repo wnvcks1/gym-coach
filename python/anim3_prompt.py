@@ -94,7 +94,10 @@ GRID = {"treadmill": (2, 4), "elliptical": (2, 4), "stair_climber": (2, 4), "sta
         # 끊겨 보이던 것: 2줄×3칸 6장으로 중간 자세를 늘림
         "pushup_plus": (2, 3), "glute_kickback": (2, 3), "standing_quad": (2, 3),
         "hip_abduction_machine": (2, 3),}
+_f8 = Path(__file__).parent / "anim8_ids.json"  # 8칸(2줄×4칸)으로 다시 그린 종목 (Chan 2026-12-16: 중간 동작 추가)
+GRID.update(dict.fromkeys(json.loads(_f8.read_text("utf-8")) if _f8.exists() else [], (2, 4)))
 CUT = {"cable_face_pull": 4}  # 5칸 중 앞 4칸만 씀: Gemini 가 5칸째에 손을 머리 위로 올려 자세가 틀림  # 걷기 한 사이클 8칸: 가로 한 줄에 다 넣으면 너무 작아서 2줄×4칸으로 그림
+CUT = {k: v for k, v in CUT.items() if GRID.get(k) != (2, 4)}
 
 
 def panels(k: str) -> int:
