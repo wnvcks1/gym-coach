@@ -13,7 +13,7 @@ import anim3_prompt as A
 
 ARM = ("both straight arms pointing straight forward at shoulder height", "both arms pointing forward and up at 45 degrees",
        "both arms pointing straight up overhead", "both arms pointing up and backward at 45 degrees behind his head",
-       "both arms pointing straight backward at shoulder height behind him", "both arms pointing down and backward at 45 degrees",
+       "both arms pointing backward and slightly down behind him, about 20 degrees below shoulder height", "both arms pointing down and backward at 45 degrees",
        "both arms hanging straight down beside his thighs", "both arms pointing down and forward at 45 degrees")
 
 
@@ -28,14 +28,17 @@ def prompt8(k: str) -> str:
            "position and camera angle. KEEP THE BODY STEADY: every body part and machine part that does not take part in the movement "
            "stays pixel-identical in all eight panels; only the working joints (and the equipment part he directly moves) change. ")
     if k == "arm_circles":
+        head = head.split(" Camera:")[0] + " Camera: " + A.SPECIAL[k][1] + ", eye level, the whole man fully visible in every panel."
         body = " ".join(f"PANEL {i + 1}: {p}." for i, p in enumerate(ARM))
         return (head + " " + lay + body + " The eight panels are eight evenly spaced moments of one full arm circle, so panel 8 flows "
                 "straight back into panel 1. Draw the same thin dashed circle with an arrowhead around his shoulder in every panel.")
     a, b = A.P[k][2], A.P[k][3]
-    return (head + " " + lay + f"PANEL 1 = start position: {a}. PANEL 8 = end position: {b}. PANELS 2 to 7 are the in-between "
-            "positions at 1/7, 2/7, 3/7, 4/7, 5/7 and 6/7 of the way from panel 1 to panel 8; every moving joint moves the same small "
-            "step from one panel to the next, so the eight panels play as one smooth animation. Every panel must be different from its "
-            "neighbours. He faces the same direction in all eight panels; never mirror or rotate him.")
+    return (head + " " + lay + f"PANEL 1 = start position: {a}. PANEL 8 = end position: {b}. The eight panels are ONE continuous movement read like a book, left to right, top row then bottom row: "
+            "PANEL 2 = the movement has only just begun (1/7 of the way). PANEL 3 = 2/7 of the way. PANEL 4 = 3/7 of the way, a bit less than halfway. "
+            "PANEL 5 (first panel of the bottom row) = 4/7 of the way, a bit MORE than halfway: it continues on from panel 4 and must NOT go back to "
+            "the start position. PANEL 6 = 5/7 of the way. PANEL 7 = 6/7 of the way, almost at the end. PANEL 8 = the end position. "
+            "The bottom row must never repeat the top row: every bottom-row panel is further along than every top-row panel. "
+            "Every moving joint moves the same small step from one panel to the next. He faces the same direction in all eight panels; never mirror or rotate him.")
 
 
 if __name__ == "__main__":
