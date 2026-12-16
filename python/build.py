@@ -187,6 +187,8 @@ body{word-break:keep-all}
 .setchips{flex-wrap:nowrap}
 .setchips button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap}
 .setchips.pair{display:grid;grid-template-columns:1fr 1fr}
+#kgIn{width:100%;max-width:4.2em;font:inherit;font-weight:800;font-size:28px;line-height:1.1;text-align:center;color:inherit;background:transparent;border:0;border-bottom:2px dashed #3cc;border-radius:0;padding:0;margin:0 auto;display:block}
+#kgIn[hidden]{display:none}
 .bodymap{position:relative;width:min(88vw,440px);aspect-ratio:@@BODY_AR@@;background:#fff;border-radius:16px;overflow:hidden;flex:none}
 .bodymap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 """
@@ -265,9 +267,9 @@ PATCHES2 = [
      "$('doneSum').textContent = '총 ' + Math.round((e.secs || 0) / 60) + '분 운동 · ' + dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());"),
     # 12/9 무게·메모 한 번 반영 (db 경로 포함)
     ("if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }",
-     "if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }\n    if (!this.profile.n1209) { notes1209(this.profile); this.cacheLocal(); }\n    if (!this.profile.n1211) { notes1211(this.profile); this.cacheLocal(); }"),
+     "if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }\n    if (!this.profile.n1209) { notes1209(this.profile); this.cacheLocal(); }\n    if (!this.profile.n1211) { notes1211(this.profile); this.cacheLocal(); }\n    if (!this.profile.n1216) { notes1216p(this.profile); this.cacheLocal(); }"),
     ("      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n",
-     "      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n      if (!this.profile.n1209) notes1209(this.profile);\n      if (!this.profile.n1211) notes1211(this.profile);\n"),
+     "      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n      if (!this.profile.n1209) notes1209(this.profile);\n      if (!this.profile.n1211) notes1211(this.profile);\n      if (!this.profile.n1216) notes1216p(this.profile);\n"),
     ("  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n}", "  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n  Bg.ask();\n}"),
     ("/* ---------- 부팅 ---------- */", "@@EXTRA@@/* ---------- 부팅 ---------- */"),
     ("Store.init().then(() => { if (!S.active) renderHome(); });", "Bg.restore();\nStore.init().then(() => { if (!S.active) renderHome(); });"),
@@ -319,6 +321,12 @@ PATCHES3 = [
     ("  const missing = steps.filter((s) => s.kind === 'lift' && !workKg(s.id).kg && !workKg(s.id).body).length;\n  $('noteLine').textContent = missing ? '무게 미정 ' + missing + '개: 첫 주에 측정. 운동 끝나고 머신·무게에 최대 무게를 넣으면 다음부터 한 칸 아래에서 시작함.' : '';",
      "  $('noteLine').textContent = '';"),
     ("Voice.say(['', '일', '이', '삼'][left], { flush: true });", "Cd.say(['', '일', '이', '삼'][left]);"),
+    # 12/16: 10회 이상 세트는 5개 남았을 때 알려 줌 (예: 15회 → '열, 이제 다섯 개 남았습니다')
+    ("Voice.say(koCount(rep), { flush: true });",
+     "Voice.say(koCount(rep) + (st.kind === 'lift' && st.reps >= 10 && st.reps - rep === 5 ? ', 이제 다섯 개 남았습니다' : ''), { flush: true });"),
+    # 12/16: 안내 화면에서 머신마다 kg 바로 적기
+    ("$('fKg').textContent = w.body ? '-' : (w.kg ?? 0); $('fKgL').textContent = w.body ? '맨몸' : 'kg';",
+     "$('fKg').textContent = w.body ? '-' : (w.kg ?? 0); $('fKgL').textContent = w.body ? '맨몸' : 'kg'; kgEdit(st, w);"),
     ("  Voice.say('시작', { flush: true });\n  render();", "  Cd.say('시작');\n  render();"),
     # 기록 = 달력(extra.js renderCal). 글 목록 화면 처리는 뺌
     ("$('openHistory').addEventListener('click', async () => {\n  show('history');\n  const logs = await Store.listLogs();\n  const prs = {};\n  logs.forEach((l) => (l.items || []).forEach((x) => {\n    if (x.kind !== 'lift' || !x.kg) return;\n    if (!prs[x.id] || x.kg > prs[x.id].kg) prs[x.id] = { name: x.name, kg: x.kg, ts: l.ts };\n  }));\n  const pl = $('prList'); pl.textContent = '';\n  const ph = document.createElement('p'); ph.className = 'label'; ph.textContent = '종목별 최고 작업 무게'; pl.appendChild(ph);\n  Object.values(prs).forEach((p) => {\n    const d = document.createElement('div'); d.className = 'item';\n    const t = document.createElement('div'); t.className = 't grow'; t.textContent = p.name;\n    const v = document.createElement('div'); v.className = 'num'; v.style.fontSize = '24px'; v.textContent = p.kg + 'kg';\n    d.append(t, v); pl.appendChild(d);\n  });\n  if (!Object.keys(prs).length) { const e = document.createElement('p'); e.className = 'mute'; e.textContent = '아직 기록이 없습니다. 첫 운동을 끝내면 여기에 쌓입니다.'; pl.appendChild(e); }\n  const ll = $('logList'); ll.textContent = '';\n  logs.forEach((l) => {\n    const c = document.createElement('div'); c.className = 'card';\n    const dt = new Date(l.ts);\n    const h = document.createElement('h3'); h.textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dayLabel(l.day) + ' · ' + Math.round(l.secs / 60) + '분';\n    const ul = document.createElement('ul'); ul.className = 'cues';\n    fillList((l.items || []).filter((x) => x.kind === 'lift').map((x) => x.name + ' ' + (x.kg ? x.kg + 'kg ' : '') + x.reps + '×' + x.sets + (x.feel ? ' (' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] + ')' : '')), ul);\n    c.append(h, ul); ll.appendChild(c);\n  });\n});\n", ""),
@@ -497,6 +505,37 @@ def apply_notes(lib: dict) -> None:
         name="광배 스트레칭(손잡이 잡고 엉덩이 뒤로)", side=False, n=30,
         cue="흰색 트위스트 기구 손잡이(없으면 아무 기둥·손잡이)를 가슴 높이에서 두 손으로 잡고 한 걸음 물러나세요. "
             "팔을 쭉 편 채 엉덩이를 뒤로 빼며 상체를 숙이고, 머리는 두 팔 사이로. 겨드랑이 아래 옆구리가 늘어나면 30초 버팁니다.")
+    notes1216(lib)
+
+
+def notes1216(lib: dict) -> None:
+    """2026-12-16 헬스장 메모: 어시스트 풀업은 있음, 페이스풀 도르래 15칸, 우드찹 30% 느리게, 레터럴 레이즈 머신 없음 → 덤벨.
+
+    Args:
+        lib: LIB 딕셔너리(제자리 수정)
+    """
+    ex = lib["exercises"]
+    ex["assisted_pullup_dip_machine"]["name"] = "어시스트 풀업"
+    ex["cable_face_pull"]["cues"][0] = "도르래를 15칸(얼굴 높이)에, 로프 부착."
+    ex["cable_woodchop"]["tempo"] = [round(x * 1.3, 2) for x in ex["cable_woodchop"]["tempo"]]
+    ex["dumbbell_lateral_raise"] = {
+        "name": "덤벨 레터럴 레이즈", "en": "Dumbbell Lateral Raise", "cat": "upper",
+        "primary": ["측면 삼각근"], "secondary": ["승모근 상부", "전면 삼각근"], "load": "dumbbell",
+        "breathing": "팔을 들 때 내쉬세요. 내릴 때 들이쉬세요.",
+        "cues": ["양손에 덤벨을 들고 발은 골반 너비, 무릎은 살짝 굽힘.",
+                 "팔꿈치를 살짝 굽힌 채 고정하고 옆으로 들어 올린다.",
+                 "어깨 높이까지만. 새끼손가락이 엄지보다 살짝 높게.",
+                 "내릴 땐 3초 동안 천천히, 허벅지 옆에 닿기 직전까지."],
+        "mistakes": ["몸을 흔들어 반동으로 올림.", "승모근으로 으쓱하며 올림.", "너무 무거워 어깨 위까지 못 올리고 팔꿈치가 굽혀짐."],
+        "mind": "손이 아니라 팔꿈치로 벽을 옆으로 민다는 느낌. 어깨 옆면에 집중.",
+        "setup": 20, "rx": "3세트 x 12-15회, 휴식 60초. 첫날 4kg부터, 15회가 쉬우면 한 단계 올림.",
+        "tempo": [1, 1, 3], "sets": 3, "reps": 15, "rest": 60, "pct": None,
+        "cueUp": "팔 들 때 · 내쉬기", "cueDown": "팔 내릴 때 · 들이쉬기",
+    }
+    for d in lib["days"].values():
+        for m in d["main"]:
+            if m["id"] == "lateral_raise_machine":
+                m["id"] = "dumbbell_lateral_raise"
 
 
 # 바닥·벽 동작은 어디서 어떻게 하는지 먼저 말해 줌 (Chan: 기구가 안 보여 감이 안 옴)
