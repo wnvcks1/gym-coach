@@ -174,7 +174,7 @@ def base(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
 
 
 ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet, "treadmill": base, "elliptical": base, "stair_climber": base, "stationary_bike": base, "glute_kickback": solid, "standing_quad": base, "hip_abduction_machine": feet, "hip_adduction_machine": feet, "calf_raise_machine": base, "wall_calf": solid,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
-          "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid}  # 벽·매트가 그대로
+          "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid, "walking_lunge": feet, "overhead_triceps": feet}  # 벽·매트가 그대로
 
 
 # 버릴 칸(0부터): 어브덕션 첫 칸은 기계 크기가 달라 튐, 앞차기 2번 칸은 다리가 뒤로 가 순서가 꼬임
