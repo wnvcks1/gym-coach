@@ -24,6 +24,7 @@ MAP = {
     "smith_machine_squat": "0124", "hip_abduction_machine": "0156", "hip_adduction_machine": "0157",
     "calf_raise_machine": "0282", "glute_kickback": "0112", "dumbbell_rdl": "0107",
     "back_extension": "0103", "glute_bridge": "0109", "pushup_plus": "0077",
+    "dumbbell_lateral_raise": "0018",  # 12/16 레터럴 레이즈 머신 없음 → 덤벨
 }
 # images-ai 그림은 F/S 중 어느 쪽이 시작 자세인지 종목마다 다름(눈으로 확인)
 AI_ORDER = {"0047": ("S", "F"), "0084": ("S", "F"), "0003": ("S", "F")}

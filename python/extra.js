@@ -292,3 +292,48 @@ function todayLifts(e) {
   return [...new Set(ids)];
 }
 
+/* ---------- 2026-12-16 헬스장 메모: 무게 4종, 안내 화면 kg 칸 ---------- */
+/**
+ * 12/16 헬스장에서 정한 무게·메모를 한 번만 프로필에 넣음.
+ * @param {object} p Store.profile
+ */
+function notes1216p(p) {
+  const set = {
+    assisted_pullup_dip_machine: { work: 40 },
+    pec_deck_fly: { work: 20 },
+    cable_face_pull: { work: 35, memo: '도르래 높이 15칸(얼굴 높이)' },
+    cable_woodchop: { work: 27 },
+    dumbbell_lateral_raise: { work: 4 },  // 레터럴 레이즈 머신이 없어 덤벨로. 첫날 4kg
+  };
+  Object.entries(set).forEach(([id, v]) => {
+    p.machines[id] = Object.assign({}, (LIB.seed && LIB.seed[id]) || {}, p.machines[id] || {}, v);
+  });
+  p.n1216 = 1;
+}
+
+/**
+ * 안내 화면 kg 숫자를 바로 고칠 수 있는 칸으로 바꿈. 바꾸면 그 머신 작업 무게로 저장.
+ * @param {object} st 지금 단계
+ * @param {{kg: number|null, body?: boolean}} w workKg 결과
+ */
+function kgEdit(st, w) {
+  const b = $('fKg');
+  let inp = $('kgIn');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.id = 'kgIn'; inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = '0.5'; inp.min = '0';
+    inp.setAttribute('aria-label', '작업 무게 kg');
+    inp.addEventListener('change', () => {
+      const id = inp.dataset.id, v = parseFloat(inp.value);
+      if (!(v >= 0 && v < 500)) { toast('0~500 사이 숫자로 넣어 주세요'); return; }
+      const m = Object.assign({}, machineOf(id));
+      if (v > 0) m.work = v; else delete m.work;
+      Store.profile.machines[id] = m;
+      Store.save(); toast(exDef(id).name + ' ' + v + 'kg 저장됨');
+    });
+    b.after(inp);
+  }
+  const on = st.kind === 'lift' && !w.body;
+  inp.hidden = !on; b.hidden = on;
+  if (on) { inp.dataset.id = st.id; inp.value = w.kg ?? ''; inp.placeholder = '0'; }
+}
