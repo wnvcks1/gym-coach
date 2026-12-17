@@ -428,7 +428,7 @@ def apply_photos(html: str) -> str:
     ai = {f.stem for f in (root / "result" / "gemini").glob("*.png")}
     img = {f.stem: "" if f.stem in ai else f"{cred[f.stem]['a']} · {cred[f.stem]['l']}" for f in (root / "img").glob("*.jpg")}
     anim = sorted(f.name[:-7] for f in (root / "img" / "anim").glob("*-1.webp"))  # make_anim.py·make_gemini_anim.py 결과
-    anim_n = {i: len(list((root / "img" / "anim").glob(i + "-[0-9].webp"))) for i in anim}
+    anim_n = {i: sum(1 for f in (root / "img" / "anim").glob(i + "-*.webp") if f.stem[len(i) + 1:].isdigit()) for i in anim}  # stabilize.py 중간 장 포함(10장 넘음)
     anim_ai = sorted({f.name.rsplit("-", 1)[0] for d in ("gemini_anim", "gemini_anim3") for f in (root / "result" / d).glob("*.png")})  # 출처 표기 없음
     reps = [
         ("function machineOf(id) { return Store.profile.machines[id] || (LIB.seed && LIB.seed[id]) || {}; }",

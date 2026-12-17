@@ -60,3 +60,8 @@ for i, a in enumerate(ims):
 (SRC / "strip").mkdir(exist_ok=True)
 out.resize((w * n // 2, h // 2)).save(SRC / "strip" / f"{k}.png")
 print(r.stdout.strip(), "red", red)
+# 고정(안 움직이는 부분 통일) + 칸 사이 중간 장
+s = subprocess.run([sys.executable, "-B", str(H / "stabilize.py"), k], capture_output=True, text=True, encoding="utf-8", cwd=H)
+if s.returncode:
+    raise SystemExit(s.stderr[-800:])
+print(s.stdout.strip())

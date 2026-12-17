@@ -174,7 +174,7 @@ def base(a0: np.ndarray, b0: np.ndarray) -> tuple[int, int]:
 
 
 ANCHOR = {"bodyweight_squat": feet, "band_pull_apart": feet, "arm_circles": feet, "treadmill": base, "elliptical": base, "stair_climber": base, "stationary_bike": base, "glute_kickback": solid, "standing_quad": base, "hip_abduction_machine": feet, "hip_adduction_machine": feet, "calf_raise_machine": base, "wall_calf": solid,  # 몸이 움직이거나 팔이 넓게 벌어져도 발은 그대로
-          "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid, "walking_lunge": feet, "overhead_triceps": feet}  # 벽·매트가 그대로
+          "leg_swing_front": solid, "glute_bridge": solid, "pushup_plus": solid, "doorway_chest_stretch": solid, "walking_lunge": feet, "overhead_triceps": feet, "dumbbell_lateral_raise": feet}  # 벽·매트가 그대로
 
 
 # 버릴 칸(0부터): 어브덕션 첫 칸은 기계 크기가 달라 튐, 앞차기 2번 칸은 다리가 뒤로 가 순서가 꼬임
@@ -294,8 +294,11 @@ def convert(i: str) -> int:
     ims = compose(frames, fixed=free, anchor=(lambda p, q: (0, 0)) if i in LAYER else anc)
     if i in ORDER:  # Gemini 가 아랫줄을 조금 되돌려 그린 종목: 몸 위치 순으로 다시 세움(take8.py 가 적음)
         ims = [ims[j - 1] for j in ORDER[i]]
-    for old in OUT.glob(f"{i}-[0-9].webp"):
-        old.unlink()
+    # 중간 장까지 지움(stabilize.py 가 -22 까지 만듦). 보관된 원본 칸도 지워 stabilize 가 새 그림을 원본으로 삼게 함
+    for d in (OUT, OUT.parent.parent / "result" / "anim_key"):
+        for old in d.glob(f"{i}-*.webp"):
+            if old.stem[len(i) + 1:].isdigit():
+                old.unlink()
     for k, im in enumerate(ims, 1):
         im.save(OUT / f"{i}-{k}.webp", quality=82, method=6)
     return len(ims)
