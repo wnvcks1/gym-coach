@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>헬스 동작 그림 점검</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f9;color:#1c2733;font:16px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif;padding-bottom:96px}
+header{padding:20px 20px 4px;max-width:1500px;margin:auto}
+h1{font-size:24px;margin:0 0 4px}
+header p{margin:0;color:#52616f}
+h2{font-size:19px;margin:28px 0 12px}
+main{max-width:1500px;margin:auto;padding:0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.card{background:#fff;border:1px solid #d8e1e9;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card.on{border-color:#d9822b;box-shadow:0 0 0 1px #d9822b}
+.card h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.card h3 small{color:#6b7a88;font-weight:400;white-space:nowrap}
+.ek{position:relative;aspect-ratio:4/3;background:#fff}
+.ek img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+.ek img:first-child{opacity:1}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl input{flex:1;min-width:0;accent-color:#2f6f9f}
+.ctl span{min-width:58px;text-align:right;font-variant-numeric:tabular-nums;color:#52616f;font-size:14px}
+button{font:inherit;border:1px solid #b9c7d3;background:#fff;color:inherit;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
+button:hover{background:#eef4f9}
+:focus-visible{outline:2px solid #2f6f9f;outline-offset:2px}
+textarea{width:100%;min-height:76px;font:inherit;padding:10px;border:1px solid #b9c7d3;border-radius:8px;resize:vertical;color:inherit;background:#fff}
+textarea::placeholder{color:#6b7a88}
+footer{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid #d8e1e9;padding:12px 20px}
+footer div{max-width:1460px;margin:auto;display:flex;align-items:center;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+#state{margin-right:auto}
+#state.bad{color:#b3261e;font-weight:700}
+#send{background:#1f5f8f;border-color:#1f5f8f;color:#fff;min-height:48px;padding:0 24px;font-weight:700}
+#send:disabled{opacity:.5;cursor:default}
+</style></head><body>
+<header><h1>헬스 동작 그림 점검</h1>
+<p>이상한 동작만 그림 밑 칸에 적고, 다 적었으면 맨 아래 제출. 멈추고 막대를 끌면 한 장씩 볼 수 있음.</p></header>
+<main id="main"></main>
+<footer><div><span id="state" role="status"></span><button id="only" aria-pressed="false">적은 것만 보기</button><button id="send">제출</button></div></footer>
+<script>
+const D = /*DATA*/null, memo = D.memo, $ = (i) => document.getElementById(i);
+const CYC_T = { arm_circles: 4000, treadmill: 1600, elliptical: 1400, stair_climber: 1800, stationary_bike: 1000 };
+const ease = (x) => x * x * (3 - 2 * x), live = new Set();
+const el = (t, p, o) => p.appendChild(Object.assign(document.createElement(t), o || {}));
+let timer, grid, last;
+
+/** 앱 안내 화면(ekPose·반복 타이머)과 같은 계산으로 지금 보일 장 번호(0부터)를 구함. */
+function frameAt(c, now) {
+  const T = CYC_T[c.id], t = ((now - c.t0) % (T || 5400)) / (T || 5400);
+  if (T) return Math.floor(t * c.n) % c.n;
+  const f = t < 0.12 ? 0 : t < 0.47 ? ease((t - 0.12) / 0.35) : t < 0.6 ? 1 : t < 0.95 ? 1 - ease((t - 0.6) / 0.35) : 0;
+  return Math.round(f * (c.n - 1));
+}
+/** i번째 장만 보임. 첫 장은 앱처럼 늘 밑에 깔려 있음. */
+function show(c, i) {
+  if (c.i === i) return;
+  c.i = i;
+  [...c.box.children].forEach((im, k) => { if (k) im.style.opacity = k === i ? 1 : 0; });
+  c.range.value = i + 1; c.num.textContent = (i + 1) + ' / ' + c.n;
+}
+function setPlay(c, on) {
+  c.play = on; c.btn.textContent = on ? '멈춤' : '재생';
+  if (on) c.t0 = Date.now();
+}
+const count = () => Object.values(memo).filter((v) => v.trim()).length;
+function state(msg, bad) { $('state').textContent = msg; $('state').className = bad ? 'bad' : ''; $('send').disabled = !count(); }
+async function post(url) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(memo) });
+  if (!r.ok) throw new Error(r.status);
+}
+function save() {
+  clearTimeout(timer);
+  timer = setTimeout(() => post('/save').then(() => state(count() + '개 적음 · 저장됨'), () => state('저장 안 됨. 창을 닫지 말고 Claude에게 알려 주세요', true)), 500);
+}
+function memoBox(card, id, label, ph) {
+  const t = el('textarea', card, { value: memo[id] || '', placeholder: ph, ariaLabel: label });
+  t.oninput = () => { memo[id] = t.value; card.classList.toggle('on', !!t.value.trim()); save(); };
+  card.classList.toggle('on', !!t.value.trim());
+  return t;
+}
+const seen = new IntersectionObserver((es) => es.forEach((e) => {
+  const c = e.target._c;
+  if (!e.isIntersecting) return live.delete(c);
+  if (!c.box.children.length) for (let k = 1; k <= c.n; k++) el('img', c.box, { src: `img/anim/${c.id}-${k}.webp?v=${c.file}`, alt: k === 1 ? c.name + ' 동작 그림' : '' });
+  live.add(c);
+}), { rootMargin: '400px' });
+
+for (const c of D.items) {
+  if (c.group !== last) {
+    last = c.group;
+    const s = el('section', $('main'));
+    el('h2', s, { textContent: `${last} ${D.items.filter((x) => x.group === last).length}개` });
+    grid = el('div', s, { className: 'grid' });
+  }
+  const card = el('article', grid, { className: 'card' });
+  const h = el('h3', card); el('span', h, { textContent: c.name });
+  c.box = el('div', card, { className: 'ek' });
+  const ctl = el('div', card, { className: 'ctl' });
+  c.btn = el('button', ctl);
+  c.range = el('input', ctl, { type: 'range', min: 1, max: c.n, value: 1, ariaLabel: c.name + ' 장면 고르기' });
+  c.num = el('span', ctl);
+  const t = memoBox(card, c.id, c.name + ' 메모', '어디가 이상한지 적기');
+  const pin = el('button', card, { textContent: '이 장면 번호 넣기' });
+  pin.onclick = () => { setPlay(c, false); t.value += (t.value && !/\s$/.test(t.value) ? '\n' : '') + `${c.i + 1}번 장면: `; t.oninput(); t.focus(); };
+  c.btn.onclick = () => setPlay(c, !c.play);
+  c.range.oninput = () => { setPlay(c, false); show(c, c.range.value - 1); };
+  setPlay(c, true); show(c, 0);
+  card._c = c; seen.observe(card);
+}
+const s = el('section', $('main')); el('h2', s, { textContent: '전체에 하고 싶은 말' });
+memoBox(el('div', s, { className: 'card' }), '_all', '전체 메모', '속도, 크기처럼 모든 그림에 해당하는 말');
+
+$('only').onclick = () => {
+  const on = $('only').getAttribute('aria-pressed') !== 'true';
+  $('only').setAttribute('aria-pressed', on); $('only').textContent = on ? '전체 보기' : '적은 것만 보기';
+  document.querySelectorAll('article.card').forEach((c) => { c.hidden = on && !c.classList.contains('on'); c.style.display = c.hidden ? 'none' : ''; });
+};
+$('send').onclick = () => { clearTimeout(timer); $('send').disabled = true;
+  post('/submit').then(() => state(count() + '개 제출됨. 더 적고 다시 제출해도 됨'), () => state('제출 안 됨. 창을 닫지 말고 Claude에게 알려 주세요', true)); };
+state(count() ? count() + '개 적음 · 저장됨' : '아직 적은 것 없음');
+setInterval(() => { const now = Date.now(); live.forEach((c) => c.play && show(c, frameAt(c, now))); }, 50);
+</script></body></html>
