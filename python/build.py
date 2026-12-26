@@ -186,9 +186,10 @@ body{word-break:keep-all}
 .ctrl .btn.big{font-size:clamp(20px,7vw,26px)}
 .setchips{flex-wrap:nowrap}
 .setchips button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap}
+.setchips button small{display:block;font-size:13px;line-height:1.1}
 .setchips.pair{display:grid;grid-template-columns:1fr 1fr}
-#kgIn{width:100%;max-width:4.2em;font:inherit;font-weight:800;font-size:28px;line-height:1.1;text-align:center;color:inherit;background:transparent;border:0;border-bottom:2px dashed #3cc;border-radius:0;padding:0;margin:0 auto;display:block}
-#kgIn[hidden]{display:none}
+#kgIn,#repIn{width:100%;max-width:4.2em;font:inherit;font-weight:800;font-size:28px;line-height:1.1;text-align:center;color:inherit;background:transparent;border:0;border-bottom:2px dashed #3cc;border-radius:0;padding:0;margin:0 auto;display:block}
+#kgIn[hidden],#repIn[hidden]{display:none}
 .bodymap{position:relative;width:min(88vw,440px);aspect-ratio:@@BODY_AR@@;background:#fff;border-radius:16px;overflow:hidden;flex:none}
 .bodymap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 """
@@ -327,6 +328,10 @@ PATCHES3 = [
     # 12/16: 안내 화면에서 머신마다 kg 바로 적기
     ("$('fKg').textContent = w.body ? '-' : (w.kg ?? 0); $('fKgL').textContent = w.body ? '맨몸' : 'kg';",
      "$('fKg').textContent = w.body ? '-' : (w.kg ?? 0); $('fKgL').textContent = w.body ? '맨몸' : 'kg'; kgEdit(st, w);"),
+    # 12/26: 횟수도 안내 화면에서 바로 고치고, 마지막에 고친 값으로 다음 운동을 짬
+    ("    $('fTimeBox').hidden = st.kind === 'cardio';", "    repEdit(st);\n    $('fTimeBox').hidden = st.kind === 'cardio';"),
+    ("phase: '본운동', name: d.name, sets: m.sets, reps: m.reps,", "phase: '본운동', name: d.name, sets: m.sets, reps: machineOf(m.id).reps || m.reps,"),
+    ("phase: '코어', name: d.name, sets: m.sets, reps: m.reps,", "phase: '코어', name: d.name, sets: m.sets, reps: machineOf(m.id).reps || m.reps,"),
     ("  Voice.say('시작', { flush: true });\n  render();", "  Cd.say('시작');\n  render();"),
     # 기록 = 달력(extra.js renderCal). 글 목록 화면 처리는 뺌
     ("$('openHistory').addEventListener('click', async () => {\n  show('history');\n  const logs = await Store.listLogs();\n  const prs = {};\n  logs.forEach((l) => (l.items || []).forEach((x) => {\n    if (x.kind !== 'lift' || !x.kg) return;\n    if (!prs[x.id] || x.kg > prs[x.id].kg) prs[x.id] = { name: x.name, kg: x.kg, ts: l.ts };\n  }));\n  const pl = $('prList'); pl.textContent = '';\n  const ph = document.createElement('p'); ph.className = 'label'; ph.textContent = '종목별 최고 작업 무게'; pl.appendChild(ph);\n  Object.values(prs).forEach((p) => {\n    const d = document.createElement('div'); d.className = 'item';\n    const t = document.createElement('div'); t.className = 't grow'; t.textContent = p.name;\n    const v = document.createElement('div'); v.className = 'num'; v.style.fontSize = '24px'; v.textContent = p.kg + 'kg';\n    d.append(t, v); pl.appendChild(d);\n  });\n  if (!Object.keys(prs).length) { const e = document.createElement('p'); e.className = 'mute'; e.textContent = '아직 기록이 없습니다. 첫 운동을 끝내면 여기에 쌓입니다.'; pl.appendChild(e); }\n  const ll = $('logList'); ll.textContent = '';\n  logs.forEach((l) => {\n    const c = document.createElement('div'); c.className = 'card';\n    const dt = new Date(l.ts);\n    const h = document.createElement('h3'); h.textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dayLabel(l.day) + ' · ' + Math.round(l.secs / 60) + '분';\n    const ul = document.createElement('ul'); ul.className = 'cues';\n    fillList((l.items || []).filter((x) => x.kind === 'lift').map((x) => x.name + ' ' + (x.kg ? x.kg + 'kg ' : '') + x.reps + '×' + x.sets + (x.feel ? ' (' + ({ easy: '쉬움', ok: '적당', hard: '힘듦' })[x.feel] + ')' : '')), ul);\n    c.append(h, ul); ll.appendChild(c);\n  });\n});\n", ""),
@@ -496,7 +501,7 @@ def apply_notes(lib: dict) -> None:
         lib: LIB 딕셔너리(제자리 수정)
     """
     for day in lib["days"].values():
-        for c, sp, inc, note in ((day["warmup"]["cardio"], 6.0, 4, "대화하면서 걸을 수 있는 강도"),
+        for c, sp, inc, note in ((day["warmup"]["cardio"], 7.0, 4, "대화하면서 걸을 수 있는 강도"),
                                  (day["cardio"], 6.0, 10, "숨차지만 대화는 되는 강도")):
             if c["id"] == "treadmill":
                 c.update(speed=sp, incline=inc, note=note)
@@ -506,6 +511,12 @@ def apply_notes(lib: dict) -> None:
         cue="흰색 트위스트 기구 손잡이(없으면 아무 기둥·손잡이)를 가슴 높이에서 두 손으로 잡고 한 걸음 물러나세요. "
             "팔을 쭉 편 채 엉덩이를 뒤로 빼며 상체를 숙이고, 머리는 두 팔 사이로. 겨드랑이 아래 옆구리가 늘어나면 30초 버팁니다.")
     notes1216(lib)
+    # 12/26 헬스장 메모: 체스트 프레스 12 → 15회
+    lib["exercises"]["chest_press_machine"]["reps"] = 15
+    for d in lib["days"].values():
+        for m in d["main"]:
+            if m["id"] == "chest_press_machine":
+                m["reps"] = 15
 
 
 def notes1216(lib: dict) -> None:

@@ -54,7 +54,8 @@ function setChips(box, st) {
     const done = S.mode !== 'intro' && (k < S.set || (k === S.set && S.mode === 'rest'));
     const now = S.mode === 'rest' ? k === S.set + 1 : k === S.set;
     b.className = done ? 'done' : now ? 'cur' : '';
-    b.textContent = (done ? '✓ ' : now && S.mode !== 'intro' ? '▶ ' : '') + setLabel(st, k) + (now && S.mode === 'rest' ? ' 다음' : '');
+    b.textContent = (done ? '✓ ' : now && S.mode !== 'intro' ? '▶ ' : '') + setLabel(st, k);
+    if (now && S.mode === 'rest') { const n = document.createElement('small'); n.textContent = '다음'; b.appendChild(n); }  // 한 줄이면 칸 밖으로 나감
     b.setAttribute('aria-label', setLabel(st, k) + '로 이동');
     b.addEventListener('click', () => { Voice.unlock(); keepAwake(); S.pausedAt = 0; S.set = k; enterReady(); });
     box.appendChild(b);
@@ -309,6 +310,31 @@ function notes1216p(p) {
     p.machines[id] = Object.assign({}, (LIB.seed && LIB.seed[id]) || {}, p.machines[id] || {}, v);
   });
   p.n1216 = 1;
+}
+
+/**
+ * 안내 화면 횟수도 무게처럼 바로 고치는 칸으로 바꿈. 고친 값은 그 운동에 저장돼 다음 운동 때도 그대로 나옴(buildPlan 이 읽음).
+ * @param {object} st 지금 단계
+ */
+function repEdit(st) {
+  const b = $('fReps');
+  let inp = $('repIn');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.id = 'repIn'; inp.type = 'number'; inp.inputMode = 'numeric'; inp.step = '1'; inp.min = '1';
+    inp.setAttribute('aria-label', '한 세트 횟수');
+    inp.addEventListener('change', () => {
+      const id = inp.dataset.id, v = Number(inp.value);
+      if (!Number.isInteger(v) || v < 1 || v > 50) { toast('1~50 사이 숫자로 넣어 주세요'); inp.value = cur().reps; return; }
+      Store.profile.machines[id] = Object.assign({}, machineOf(id), { reps: v });
+      S.steps.forEach((x) => { if (x.kind === 'lift' && x.id === id) x.reps = v; });
+      Store.save(); render(); toast(exDef(id).name + ' ' + v + '회 저장됨');
+    });
+    b.after(inp);
+  }
+  const on = st.kind === 'lift' && !st.hold;
+  inp.hidden = !on; b.hidden = on;
+  if (on) { inp.dataset.id = st.id; inp.value = st.reps; }
 }
 
 /**

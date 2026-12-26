@@ -91,6 +91,7 @@ def collect() -> set[str]:
     out |= set(FIXED)
     out |= {ko_count(n) for n in range(1, 60)}
     out |= {f"{n}킬로" for n in range(1, 151)}
+    out |= {f"{n}회 {s}세트" for n in range(1, 31) for s in ("2", "3", "4", "양쪽 2")}  # 횟수를 화면에서 고칠 수 있음
     out |= {f"약 {n}분 걸립니다" for n in range(1, 31)}
     out |= {f"총 {n}분" for n in range(1, 181)}
     out |= {f"{n}분 남았습니다" for n in range(1, 61)}
