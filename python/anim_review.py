@@ -56,6 +56,17 @@ class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
 
+    def parse_request(self) -> bool:
+        # 다른 사이트가 도메인을 이 주소로 돌려 메모를 읽거나 쓰는 것을 막음(DNS rebinding)
+        if not super().parse_request():
+            return False
+        ok = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") in ok and (origin is None or origin.removeprefix("http://") in ok):
+            return True
+        self.send_error(403)
+        return False
+
     def send(self, body: bytes, ctype: str, code: int = 200) -> None:
         self.send_response(code)
         self.send_header("Content-Type", ctype + "; charset=utf-8")
