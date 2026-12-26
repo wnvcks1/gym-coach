@@ -16,18 +16,39 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 ANIM, SHEET = ROOT / "img" / "anim", ROOT / "result" / "vid_sheet"
 W, H = 800, 600
+ROW = 367.5 / 734  # 화면을 높이 734로 찍는데 장면 한 줄은 367.5
 
 
-def cells(p: Path, cols: int) -> list[np.ndarray]:
+def cells(p: Path, cols: float) -> list[np.ndarray]:
     """모음 한 장을 장면별로 자르고 옅은 회색 얼룩을 흰색으로."""
-    im = np.asarray(Image.open(p).convert("RGB")).astype(np.float32)
-    h, w = im.shape[0] / 2, im.shape[1] / cols
+    im = Image.open(p).convert("RGB")
+    w, h = im.width / cols, im.height * ROW
+    size = (int(w) - 2, int(h) - 2)
     out = []
     for r in range(2):
-        for c in range(cols):
-            a = im[round(r * h) + 1:round(r * h) + int(h) - 1, round(c * w) + 1:round(c * w) + int(w) - 1]
+        for c in range(round(cols)):
+            x, y = c * w + 1, r * h + 1  # 소수점 위치 그대로 잘라야 줄이 바뀔 때 그림이 1px 튀지 않음
+            box = (x, y, min(x + size[0], im.width), min(y + size[1], im.height))
+            a = np.asarray(im.resize(size, Image.BICUBIC, box=box)).astype(np.float32)
             out.append(np.clip((a - 12) * 255 / (238 - 12), 0, 255))
     return out
+
+
+def uncable(f: np.ndarray, x: int, y: int) -> None:
+    """(x, y)에서 아래로 내려가는 가는 줄 하나를 굵은 물체를 만날 때까지 지움."""
+    while y < f.shape[0]:
+        row = np.where(f[y, x - 9:x + 6].min(axis=1) < 170)[0] + x - 9
+        if not len(row):
+            return
+        run = [int(row[np.abs(row - x).argmin()])]
+        while f[y, run[0] - 1].min() < 170:
+            run.insert(0, run[0] - 1)
+        while run[-1] + 1 < f.shape[1] and f[y, run[-1] + 1].min() < 170:
+            run.append(run[-1] + 1)
+        if len(run) > 7:
+            return
+        f[y, run[0] - 2:run[-1] + 3] = 255
+        x, y = (run[0] + run[-1]) // 2, y + 1
 
 
 def bbox(fr: list[np.ndarray]) -> tuple[int, int, int, int]:
@@ -37,7 +58,8 @@ def bbox(fr: list[np.ndarray]) -> tuple[int, int, int, int]:
     return xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
 
 
-def run(id_: str, cols: int, sheets: list[Path], rev: bool, drop: set[int], scale: float) -> int:
+def run(id_: str, cols: float, sheets: list[Path], rev: bool, drop: set[int], scale: float,
+        cable: tuple[int, int] | None = None) -> int:
     SHEET.mkdir(parents=True, exist_ok=True)
     for k, p in enumerate(sheets, 1):
         if p.parent != SHEET:
@@ -45,6 +67,8 @@ def run(id_: str, cols: int, sheets: list[Path], rev: bool, drop: set[int], scal
     fr = [f for p in sheets for f in cells(p, cols)]
     fr = [f for k, f in enumerate(fr, 1) if k not in drop]
     fr = fr[::-1] if rev else fr
+    for f in fr if cable else []:
+        uncable(f, *cable)
     x0, y0, x1, y1 = bbox(fr)
     s = min((H - 24) / (y1 - y0), (W - 24) / (x1 - x0)) * scale
     size = (round((x1 - x0) * s), round((y1 - y0) * s))
@@ -68,10 +92,12 @@ def run(id_: str, cols: int, sheets: list[Path], rev: bool, drop: set[int], scal
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("id")
-    ap.add_argument("cols", type=int)
+    ap.add_argument("cols", type=float)
     ap.add_argument("sheets", nargs="+", type=Path)
     ap.add_argument("--rev", action="store_true")
     ap.add_argument("--drop", default="")
     ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--uncable", default="", help="지울 줄이 시작하는 장면 안 위치 x,y")
     a = ap.parse_args()
-    run(a.id, a.cols, a.sheets, a.rev, {int(x) for x in a.drop.split(",") if x}, a.scale)
+    run(a.id, a.cols, a.sheets, a.rev, {int(x) for x in a.drop.split(",") if x}, a.scale,
+        tuple(int(v) for v in a.uncable.split(",")) if a.uncable else None)
