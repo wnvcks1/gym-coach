@@ -1,0 +1,77 @@
+"""Gemini 영상에서 잘라 온 장면 모음(가로 cols x 세로 2)을 앱용 동작 그림으로 만듦.
+
+영상은 카메라가 고정돼 기계·몸통이 안 흔들리므로 위치 맞춤은 하지 않고, 전체 장면의 바깥 테두리를 한 번에 가운데로 옮김.
+사용: python -B vidcut.py <id> <cols> <모음1.png> [<모음2.png> ...] [--rev] [--drop 1,2] [--scale 1.0]
+  원본 모음은 result/vid_sheet/<id>-n.png 로 보관, 결과는 img/anim/<id>-1.webp ... 를 덮어씀.
+"""
+from __future__ import annotations
+
+import argparse
+import shutil
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+ANIM, SHEET = ROOT / "img" / "anim", ROOT / "result" / "vid_sheet"
+W, H = 800, 600
+
+
+def cells(p: Path, cols: int) -> list[np.ndarray]:
+    """모음 한 장을 장면별로 자르고 옅은 회색 얼룩을 흰색으로."""
+    im = np.asarray(Image.open(p).convert("RGB")).astype(np.float32)
+    h, w = im.shape[0] / 2, im.shape[1] / cols
+    out = []
+    for r in range(2):
+        for c in range(cols):
+            a = im[round(r * h) + 1:round(r * h) + int(h) - 1, round(c * w) + 1:round(c * w) + int(w) - 1]
+            out.append(np.clip((a - 12) * 255 / (238 - 12), 0, 255))
+    return out
+
+
+def bbox(fr: list[np.ndarray]) -> tuple[int, int, int, int]:
+    """모든 장면을 합친 그림 영역(x0, y0, x1, y1)."""
+    ink = np.min([f.min(axis=2) for f in fr], axis=0) < 150
+    ys, xs = np.where(ink.any(axis=1))[0], np.where(ink.any(axis=0))[0]
+    return xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
+
+
+def run(id_: str, cols: int, sheets: list[Path], rev: bool, drop: set[int], scale: float) -> int:
+    SHEET.mkdir(parents=True, exist_ok=True)
+    for k, p in enumerate(sheets, 1):
+        if p.parent != SHEET:
+            shutil.copy(p, SHEET / f"{id_}-{k}.png")
+    fr = [f for p in sheets for f in cells(p, cols)]
+    fr = [f for k, f in enumerate(fr, 1) if k not in drop]
+    fr = fr[::-1] if rev else fr
+    x0, y0, x1, y1 = bbox(fr)
+    s = min((H - 24) / (y1 - y0), (W - 24) / (x1 - x0)) * scale
+    size = (round((x1 - x0) * s), round((y1 - y0) * s))
+    out = []
+    for f in fr:
+        c = Image.new("RGB", (W, H), "white")
+        part = Image.fromarray(f[y0:y1, x0:x1].astype(np.uint8)).resize(size, Image.LANCZOS)
+        c.paste(part, ((W - size[0]) // 2, (H - size[1]) // 2))
+        out.append(c)
+    for p in ANIM.glob(f"{id_}-*.webp"):
+        if p.stem[len(id_) + 1:].isdigit():
+            p.unlink()
+    for k, c in enumerate(out, 1):
+        c.save(ANIM / f"{id_}-{k}.webp", quality=82, method=6)
+    g = [np.asarray(c.convert("L").resize((200, 150)), np.float32) for c in out]
+    d = [float(np.abs(b - a).mean()) for a, b in zip(g, g[1:])]
+    print(id_, len(out), "장", size, "장면 사이 변화", " ".join(f"{v:.1f}" for v in d))
+    return len(out)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("id")
+    ap.add_argument("cols", type=int)
+    ap.add_argument("sheets", nargs="+", type=Path)
+    ap.add_argument("--rev", action="store_true")
+    ap.add_argument("--drop", default="")
+    ap.add_argument("--scale", type=float, default=1.0)
+    a = ap.parse_args()
+    run(a.id, a.cols, a.sheets, a.rev, {int(x) for x in a.drop.split(",") if x}, a.scale)
