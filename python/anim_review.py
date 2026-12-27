@@ -86,8 +86,9 @@ class H(SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/":
             its = items()
-            if self.path != "/?all":  # 기본은 before_v48 과 달라진 것(새로 바꾼 것)만
-                its = [x for x in its if changed(x["id"])]
+            if self.path != "/?all":  # 기본은 새로 바꿨고 아직 "좋아"를 못 받은 것만
+                good = {k for f in HERE.glob("anim_review_*차.json") for k, v in load(f)["memo"].items() if v.strip() == "좋아"}
+                its = [x for x in its if changed(x["id"]) and x["id"] not in good]
             data = json.dumps({"items": its, "memo": load(DRAFT)}, ensure_ascii=False).replace("<", "\\u003c")
             self.send((HERE / "anim_review.html").read_text(encoding="utf-8").replace("/*DATA*/null", data).encode(), "text/html")
         elif re.fullmatch(r"/img/anim/[a-z_]+-\d+\.webp", path):
