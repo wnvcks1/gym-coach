@@ -68,7 +68,9 @@ def bbox(fr: list[np.ndarray]) -> tuple[int, int, int, int]:
 
 
 def run(id_: str, cols: float, sheets: list[Path], rev: bool, drop: set[int], scale: float,
-        cable: tuple[int, int] | None = None, pink: tuple[int, ...] | None = None, rows: int = 2) -> int:
+        cable: tuple[int, int] | None = None, pink: tuple[int, ...] | None = None, rows: int = 2,
+        dup: list[list[int]] = (), still: list[list[int]] = (),
+        ink: list[list[int]] = ()) -> int:
     SHEET.mkdir(parents=True, exist_ok=True)
     for k, p in enumerate(sheets, 1):
         if p.parent != SHEET:
@@ -80,6 +82,16 @@ def run(id_: str, cols: float, sheets: list[Path], rev: bool, drop: set[int], sc
         uncable(f, *cable)
     for f in fr if pink else []:
         unpink(f, pink)
+    for f in fr:
+        for a, b, c, d, dy in dup:
+            f[b:d, a:c] = f[b + dy:d + dy, a:c].copy()
+    for f in fr:
+        for a, b, c, d in ink:
+            p = f[b:d, a:c]
+            p[p.max(axis=2) < 130] = 0
+    for f in fr[1:]:
+        for a, b, c, d in still:
+            f[b:d, a:c] = fr[0][b:d, a:c]
     x0, y0, x1, y1 = bbox(fr)
     s = min((H - 24) / (y1 - y0), (W - 24) / (x1 - x0)) * scale
     size = (round((x1 - x0) * s), round((y1 - y0) * s))
@@ -111,7 +123,12 @@ if __name__ == "__main__":
     ap.add_argument("--uncable", default="", help="지울 줄이 시작하는 장면 안 위치 x,y")
     ap.add_argument("--unpink", default="", help="잘못 칠해진 분홍색을 지울 장면 안 영역 x0,y0,x1,y1")
     ap.add_argument("--rows", type=int, default=2, help="모음 한 장의 세로 줄 수")
+    ap.add_argument("--dup", default="", help="Gemini 별표 지우기: x0,y0,x1,y1,dy 영역을 dy만큼 떨어진 곳으로 덮음(여러 개는 ;)")
+    ap.add_argument("--still", default="", help="안 움직이는 x0,y0,x1,y1 영역을 첫 장으로 고정(여러 개는 ;)")
+    ap.add_argument("--ink", default="", help="검은 물체 위 Gemini 별표 지우기: x0,y0,x1,y1 안의 짙은 회색을 검게(여러 개는 ;)")
     a = ap.parse_args()
+    boxes = lambda s: [[int(v) for v in b.split(",")] for b in s.split(";") if b]
     run(a.id, a.cols, a.sheets, a.rev, {int(x) for x in a.drop.split(",") if x}, a.scale,
         tuple(int(v) for v in a.uncable.split(",")) if a.uncable else None,
-        tuple(int(v) for v in a.unpink.split(",")) if a.unpink else None, a.rows)
+        tuple(int(v) for v in a.unpink.split(",")) if a.unpink else None, a.rows,
+        boxes(a.dup), boxes(a.still), boxes(a.ink))
