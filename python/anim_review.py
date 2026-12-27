@@ -11,8 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DRAFT, DONE = HERE / "anim_review_draft.json", HERE / "anim_review_done.json"
-PREV = HERE / "anim_review_3차.json"
-RECENT = {"leg_extension", "cable_triceps_pushdown"}  # v47
+OLD = ROOT / "result/before_v48"  # 영상 방식으로 바꾸기 전 그림
 PORT = 8812
 
 
@@ -54,6 +53,12 @@ def load(p: Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+def changed(id_: str) -> bool:
+    """영상 방식으로 바꾸기 전 첫 장과 지금 첫 장이 다르면 참."""
+    a = OLD / f"{id_}-1.webp"
+    return a.exists() and a.read_bytes() != (ROOT / f"img/anim/{id_}-1.webp").read_bytes()
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
@@ -80,11 +85,9 @@ class H(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/":
-            old, its = load(PREV)["memo"], items()
-            if self.path != "/?all":  # 기본은 지난 메모를 받고 고친 것만
-                its = [x | {"was": old[x["id"]], "group": "이번에 고친 동작" if x["id"] in RECENT else "앞서 고친 동작"}
-                       for x in its if old.get(x["id"], "좋아").strip() != "좋아"]
-                its.sort(key=lambda x: x["id"] not in RECENT)
+            its = items()
+            if self.path != "/?all":  # 기본은 before_v48 과 달라진 것(새로 바꾼 것)만
+                its = [x for x in its if changed(x["id"])]
             data = json.dumps({"items": its, "memo": load(DRAFT)}, ensure_ascii=False).replace("<", "\\u003c")
             self.send((HERE / "anim_review.html").read_text(encoding="utf-8").replace("/*DATA*/null", data).encode(), "text/html")
         elif re.fullmatch(r"/img/anim/[a-z_]+-\d+\.webp", path):
