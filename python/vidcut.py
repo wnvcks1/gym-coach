@@ -22,7 +22,7 @@ ROW = 367.5 / 734  # 화면을 높이 734로 찍는데 장면 한 줄은 367.5
 def cells(p: Path, cols: float) -> list[np.ndarray]:
     """모음 한 장을 장면별로 자르고 옅은 회색 얼룩을 흰색으로."""
     im = Image.open(p).convert("RGB")
-    w, h = im.width / cols, im.height * ROW
+    w, h = im.width / cols, im.height * (0.5 if im.height == 750 else ROW)
     size = (int(w) - 2, int(h) - 2)
     out = []
     for r in range(2):
@@ -51,6 +51,15 @@ def uncable(f: np.ndarray, x: int, y: int) -> None:
         x, y = (run[0] + run[-1]) // 2, y + 1
 
 
+def unpink(f: np.ndarray, box: tuple[int, int, int, int]) -> None:
+    """box 안의 분홍 근육색만 흰색으로(검은 선은 밝기를 그대로 둠)."""
+    x0, y0, x1, y1 = box
+    p = f[y0:y1, x0:x1]
+    r = p[..., 0]
+    k = r - p[..., 1:].min(axis=2) > 12
+    p[k] = np.clip(r[k] * 1.05, 0, 255)[:, None]
+
+
 def bbox(fr: list[np.ndarray]) -> tuple[int, int, int, int]:
     """모든 장면을 합친 그림 영역(x0, y0, x1, y1)."""
     ink = np.min([f.min(axis=2) for f in fr], axis=0) < 150
@@ -59,7 +68,7 @@ def bbox(fr: list[np.ndarray]) -> tuple[int, int, int, int]:
 
 
 def run(id_: str, cols: float, sheets: list[Path], rev: bool, drop: set[int], scale: float,
-        cable: tuple[int, int] | None = None) -> int:
+        cable: tuple[int, int] | None = None, pink: tuple[int, ...] | None = None) -> int:
     SHEET.mkdir(parents=True, exist_ok=True)
     for k, p in enumerate(sheets, 1):
         if p.parent != SHEET:
@@ -69,6 +78,8 @@ def run(id_: str, cols: float, sheets: list[Path], rev: bool, drop: set[int], sc
     fr = fr[::-1] if rev else fr
     for f in fr if cable else []:
         uncable(f, *cable)
+    for f in fr if pink else []:
+        unpink(f, pink)
     x0, y0, x1, y1 = bbox(fr)
     s = min((H - 24) / (y1 - y0), (W - 24) / (x1 - x0)) * scale
     size = (round((x1 - x0) * s), round((y1 - y0) * s))
@@ -98,6 +109,8 @@ if __name__ == "__main__":
     ap.add_argument("--drop", default="")
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--uncable", default="", help="지울 줄이 시작하는 장면 안 위치 x,y")
+    ap.add_argument("--unpink", default="", help="잘못 칠해진 분홍색을 지울 장면 안 영역 x0,y0,x1,y1")
     a = ap.parse_args()
     run(a.id, a.cols, a.sheets, a.rev, {int(x) for x in a.drop.split(",") if x}, a.scale,
-        tuple(int(v) for v in a.uncable.split(",")) if a.uncable else None)
+        tuple(int(v) for v in a.uncable.split(",")) if a.uncable else None,
+        tuple(int(v) for v in a.unpink.split(",")) if a.unpink else None)
