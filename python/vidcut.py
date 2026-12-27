@@ -1,7 +1,7 @@
 """Gemini 영상에서 잘라 온 장면 모음(가로 cols x 세로 2)을 앱용 동작 그림으로 만듦.
 
 영상은 카메라가 고정돼 기계·몸통이 안 흔들리므로 위치 맞춤은 하지 않고, 전체 장면의 바깥 테두리를 한 번에 가운데로 옮김.
-사용: python -B vidcut.py <id> <cols> <모음1.png> [<모음2.png> ...] [--rev] [--drop 1,2] [--scale 1.0]
+사용: python -B vidcut.py <id> <cols> <모음1.png> [<모음2.png> ...] [--rev] [--drop 1,2] [--scale 1.0] [--rows 1]
   원본 모음은 result/vid_sheet/<id>-n.png 로 보관, 결과는 img/anim/<id>-1.webp ... 를 덮어씀.
 """
 from __future__ import annotations
@@ -19,13 +19,13 @@ W, H = 800, 600
 ROW = 367.5 / 734  # 화면을 높이 734로 찍는데 장면 한 줄은 367.5
 
 
-def cells(p: Path, cols: float) -> list[np.ndarray]:
+def cells(p: Path, cols: float, rows: int = 2) -> list[np.ndarray]:
     """모음 한 장을 장면별로 자르고 옅은 회색 얼룩을 흰색으로."""
     im = Image.open(p).convert("RGB")
-    w, h = im.width / cols, im.height * (0.5 if im.height == 750 else ROW)
+    w, h = im.width / cols, im.height * (1 / rows if rows != 2 or im.height == 750 else ROW)
     size = (int(w) - 2, int(h) - 2)
     out = []
-    for r in range(2):
+    for r in range(rows):
         for c in range(round(cols)):
             x, y = c * w + 1, r * h + 1  # 소수점 위치 그대로 잘라야 줄이 바뀔 때 그림이 1px 튀지 않음
             box = (x, y, min(x + size[0], im.width), min(y + size[1], im.height))
@@ -68,12 +68,12 @@ def bbox(fr: list[np.ndarray]) -> tuple[int, int, int, int]:
 
 
 def run(id_: str, cols: float, sheets: list[Path], rev: bool, drop: set[int], scale: float,
-        cable: tuple[int, int] | None = None, pink: tuple[int, ...] | None = None) -> int:
+        cable: tuple[int, int] | None = None, pink: tuple[int, ...] | None = None, rows: int = 2) -> int:
     SHEET.mkdir(parents=True, exist_ok=True)
     for k, p in enumerate(sheets, 1):
         if p.parent != SHEET:
             shutil.copy(p, SHEET / f"{id_}-{k}.png")
-    fr = [f for p in sheets for f in cells(p, cols)]
+    fr = [f for p in sheets for f in cells(p, cols, rows)]
     fr = [f for k, f in enumerate(fr, 1) if k not in drop]
     fr = fr[::-1] if rev else fr
     for f in fr if cable else []:
@@ -110,7 +110,8 @@ if __name__ == "__main__":
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--uncable", default="", help="지울 줄이 시작하는 장면 안 위치 x,y")
     ap.add_argument("--unpink", default="", help="잘못 칠해진 분홍색을 지울 장면 안 영역 x0,y0,x1,y1")
+    ap.add_argument("--rows", type=int, default=2, help="모음 한 장의 세로 줄 수")
     a = ap.parse_args()
     run(a.id, a.cols, a.sheets, a.rev, {int(x) for x in a.drop.split(",") if x}, a.scale,
         tuple(int(v) for v in a.uncable.split(",")) if a.uncable else None,
-        tuple(int(v) for v in a.unpink.split(",")) if a.unpink else None)
+        tuple(int(v) for v in a.unpink.split(",")) if a.unpink else None, a.rows)
