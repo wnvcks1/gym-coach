@@ -11,8 +11,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DRAFT, DONE = HERE / "anim_review_draft.json", HERE / "anim_review_done.json"
-PREV = HERE / "anim_review_2차.json"
-RECENT = {"calf_raise_machine", "dumbbell_rdl", "stationary_bike", "doorway_chest_stretch", "overhead_triceps", "back_extension"}  # v45·v46
+PREV = HERE / "anim_review_3차.json"
+RECENT = {"leg_extension", "cable_triceps_pushdown"}  # v47
 PORT = 8812
 
 
