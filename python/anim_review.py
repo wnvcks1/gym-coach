@@ -11,6 +11,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DRAFT, DONE = HERE / "anim_review_draft.json", HERE / "anim_review_done.json"
+PREV = HERE / "anim_review_2차.json"
+RECENT = {"calf_raise_machine", "dumbbell_rdl", "stationary_bike", "doorway_chest_stretch", "overhead_triceps", "back_extension"}  # v45·v46
 PORT = 8812
 
 
@@ -78,7 +80,12 @@ class H(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/":
-            data = json.dumps({"items": items(), "memo": load(DRAFT)}, ensure_ascii=False).replace("<", "\\u003c")
+            old, its = load(PREV)["memo"], items()
+            if self.path != "/?all":  # 기본은 지난 메모를 받고 고친 것만
+                its = [x | {"was": old[x["id"]], "group": "이번에 고친 동작" if x["id"] in RECENT else "앞서 고친 동작"}
+                       for x in its if old.get(x["id"], "좋아").strip() != "좋아"]
+                its.sort(key=lambda x: x["id"] not in RECENT)
+            data = json.dumps({"items": its, "memo": load(DRAFT)}, ensure_ascii=False).replace("<", "\\u003c")
             self.send((HERE / "anim_review.html").read_text(encoding="utf-8").replace("/*DATA*/null", data).encode(), "text/html")
         elif re.fullmatch(r"/img/anim/[a-z_]+-\d+\.webp", path):
             super().do_GET()

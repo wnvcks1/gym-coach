@@ -25,6 +25,7 @@ button:hover{background:#eef4f9}
 :focus-visible{outline:2px solid #2f6f9f;outline-offset:2px}
 textarea{width:100%;min-height:76px;font:inherit;padding:10px;border:1px solid #b9c7d3;border-radius:8px;resize:vertical;color:inherit;background:#fff}
 textarea::placeholder{color:#6b7a88}
+.was{margin:0;color:#52616f;font-size:14px}
 footer{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid #d8e1e9;padding:12px 20px}
 footer div{max-width:1460px;margin:auto;display:flex;align-items:center;gap:12px;justify-content:flex-end;flex-wrap:wrap}
 #state{margin-right:auto}
@@ -98,6 +99,7 @@ for (const c of D.items) {
   c.btn = el('button', ctl);
   c.range = el('input', ctl, { type: 'range', min: 1, max: c.n, value: 1, ariaLabel: c.name + ' 장면 고르기' });
   c.num = el('span', ctl);
+  if (c.was) el('p', card, { className: 'was', textContent: '지난 메모: ' + c.was });
   const t = memoBox(card, c.id, c.name + ' 메모', '어디가 이상한지 적기');
   const pin = el('button', card, { textContent: '이 장면 번호 넣기' });
   pin.onclick = () => { setPlay(c, false); t.value += (t.value && !/\s$/.test(t.value) ? '\n' : '') + `${c.i + 1}번 장면: `; t.oninput(); t.focus(); };
