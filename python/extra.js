@@ -10,25 +10,6 @@ function cardioLine(st) {
   return (st.speed ? st.speed.toFixed(1) + 'km/h · 경사 ' + st.incline + '% · ' : '') + st.min + '분';
 }
 
-/**
- * 12/9 헬스장에서 정한 무게·메모를 한 번만 프로필에 넣음(이후 앱에서 바꾼 값은 유지).
- * @param {object} p Store.profile
- */
-function notes1209(p) {
-  const set = {
-    chest_press_machine: { work: 0 },
-    lat_pulldown: { work: 0 },
-    shoulder_press_machine: { work: 0 },
-    seated_cable_row: { work: 0 },
-    cable_triceps_pushdown: { work: 0 },
-    crunch_machine: { work: 0 },
-  };
-  Object.entries(set).forEach(([id, v]) => {
-    p.machines[id] = Object.assign({}, (LIB.seed && LIB.seed[id]) || {}, p.machines[id] || {}, v);
-  });
-  p.n1209 = 1;
-}
-
 /** 지금까지 진행한 비율 0~100 (예상 시간 기준) */
 function totalPct() {
   let all = 0, done = 0;
@@ -247,29 +228,12 @@ function renderBody(box, ids) {
   });
 }
 
-/* ---------- 2026-12-11 저녁 메모: 레그 익스텐션 15kg·빠르게, 없는 기계 빼기, 상체 기록 날짜, 새 버전 자동 반영 ---------- */
-/**
- * 12/11 헬스장에서 정한 무게를 한 번만 프로필에 넣음.
- * @param {object} p Store.profile
- */
-function notes1211(p) {
-  p.machines.leg_extension = Object.assign({}, p.machines.leg_extension || {}, { work: 0 });
-  p.n1211 = 1;
-}
+/* ---------- 2026-12-11 저녁 메모: 레그 익스텐션 빠르게, 없는 기계 빼기, 새 버전 자동 반영 ---------- */
 // 레그 익스텐션만 반복 30% 빠르게(1회 시간 × 0.7)
 LIB.exercises.leg_extension.tempo = LIB.exercises.leg_extension.tempo.map((x) => Math.round(x * 70) / 100);
 // 이 헬스장에 없는 기계는 루틴에서 뺌
 const NO_MACHINE = ['leg_curl'];
 Object.values(LIB.days).forEach((d) => { d.main = d.main.filter((x) => !NO_MACHINE.includes(x.id)); });
-// 기록 날짜 한 번 보정
-try {
-  if (!localStorage.getItem('gym.fix1211')) {
-    const arr = JSON.parse(localStorage.getItem('gym.logs') || '[]');
-    arr.forEach((l) => { if (l.day === 'upperA' && ymd(new Date(l.ts)) === '2026-12-11') l.ts -= 2 * 864e5; });
-    localStorage.setItem('gym.logs', JSON.stringify(arr));
-    localStorage.setItem('gym.fix1211', '1');
-  }
-} catch (_) {}
 // 새 버전이 깔리면 운동 중이 아닐 때 바로 새로 고침(옛 화면이 하루 종일 남던 것). 앱을 다시 볼 때마다 새 버전 확인
 if (navigator.serviceWorker) {
   let had = !!navigator.serviceWorker.controller;
@@ -291,25 +255,6 @@ function todayLifts(e) {
   S.steps.slice(0, S.i + 1).filter(lift).forEach((x) => ids.push(x.id));
   if (!ids.length) ids = S.steps.filter(lift).map((x) => x.id);
   return [...new Set(ids)];
-}
-
-/* ---------- 2026-12-16 헬스장 메모: 무게 4종, 안내 화면 kg 칸 ---------- */
-/**
- * 12/16 헬스장에서 정한 무게·메모를 한 번만 프로필에 넣음.
- * @param {object} p Store.profile
- */
-function notes1216p(p) {
-  const set = {
-    assisted_pullup_dip_machine: { work: 0 },
-    pec_deck_fly: { work: 0 },
-    cable_face_pull: { work: 0 },
-    cable_woodchop: { work: 0 },
-    dumbbell_lateral_raise: { work: 0 },  // 레터럴 레이즈 머신이 없어 덤벨로
-  };
-  Object.entries(set).forEach(([id, v]) => {
-    p.machines[id] = Object.assign({}, (LIB.seed && LIB.seed[id]) || {}, p.machines[id] || {}, v);
-  });
-  p.n1216 = 1;
 }
 
 /**
@@ -363,3 +308,180 @@ function kgEdit(st, w) {
   inp.hidden = !on; b.hidden = on;
   if (on) { inp.dataset.id = st.id; inp.value = w.kg ?? ''; inp.placeholder = '0'; }
 }
+
+/* ---------- 2026-12-29: 기록 백업(내 서버)과 그림·음성 폰 저장 ---------- */
+/**
+ * localStorage 의 JSON 읽기. 없거나 깨졌으면 d.
+ * @param {string} k
+ * @param {*} d
+ */
+function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } }
+/** @param {ArrayBuffer|Uint8Array} buf */
+async function sha256(buf) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+
+/**
+ * 무게·메모·기록·내가 찍은 사진을 서버에 백업. 가입·로그인 없음: 이 폰만 아는 열쇠를 헤더로 보내고, 서버는 PC 가 승인한 열쇠만 받음.
+ * 아래 주소와 키는 공개돼도 되는 값(승인된 열쇠가 없으면 아무것도 못 읽고 못 씀, python/backup.sql).
+ */
+const Backup = {
+  url: 'https://ccxhqakbmfgnqmdacdps.supabase.co/rest/v1/rpc/', pub: 'sb_publishable_ZVXS8yXokuAL-x6UstHIFw_x1XC5oJn',
+  timer: 0, poll: 0, busy: false,
+  link() { return lsGet('gym.link', {}); },
+  setLink(o) { localStorage.setItem('gym.link', JSON.stringify(o)); this.line(); },
+  /**
+   * @param {string} fn 서버 함수 이름
+   * @param {object} [body]
+   */
+  async rpc(fn, body = {}) {
+    const res = await fetch(this.url + fn, { method: 'POST', body: JSON.stringify(body),
+      headers: { apikey: this.pub, 'Content-Type': 'application/json', 'x-gym-key': localStorage.getItem('gym.key') || '' } });
+    if (!res.ok) throw Object.assign(new Error('서버 응답 ' + res.status), { status: res.status });
+    return res.json();
+  },
+  /** 새로 깐 폰인지(적은 무게도 기록도 없음). 이때는 빈 값을 올리지 않고 백업부터 불러옴 */
+  fresh() { return !lsGet('gym.logs', []).length && !Object.keys(Store.profile.machines).length; },
+  items() {
+    const out = lsGet('gym.logs', []).map((l) => ({ kind: 'log', id: String(l.id), data: l }));
+    if (!this.fresh()) out.push({ kind: 'profile', id: 'me', data: Store.profile });
+    Object.keys(localStorage).filter((k) => k.startsWith('gym.photo.')).forEach((k) => out.push({ kind: 'photo', id: k.slice(10), data: localStorage.getItem(k) }));
+    return out;
+  },
+  soon() { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 1500); },
+  /** 서버에 없는 것·바뀐 것만 올림. 실패하면 다음에 앱을 열거나 저장할 때 다시 */
+  async sync() {
+    if (this.link().status !== 'ok') return;
+    if (this.busy) { this.soon(); return; }
+    this.busy = true;
+    try {
+      const sent = lsGet('gym.sent', {}), out = [];
+      for (const x of this.items()) {
+        const k = x.kind + '/' + x.id, h = (await sha256(new TextEncoder().encode(JSON.stringify(x.data)))).slice(0, 16);
+        if (sent[k] !== h) out.push([k, h, x]);
+      }
+      while (out.length) {
+        const part = out.splice(0, 10);
+        await this.rpc('gym_put', { p_items: part.map((p) => p[2]) });
+        part.forEach(([k, h]) => { sent[k] = h; });
+        localStorage.setItem('gym.sent', JSON.stringify(sent));
+      }
+      this.setLink({ status: 'ok', at: Date.now() });
+    } catch (e) {
+      log.warn('backup', e);
+      if (e.status === 401 || e.status === 403) this.setLink({ status: 'cut' });
+    } finally { this.busy = false; }
+  },
+  /** 연결 번호를 받아 화면에 띄우고 PC 승인을 기다림 */
+  async ask() {
+    try {
+      const key = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      const code = await this.rpc('gym_pair_request', { p_hash: await sha256(new TextEncoder().encode(key)) });
+      localStorage.setItem('gym.key', key); localStorage.removeItem('gym.sent');
+      this.setLink({ status: 'wait', code, at: Date.now() });
+      this.wait();
+    } catch (e) { log.warn('pair', e); toast('번호를 못 받았어요. 인터넷 연결을 확인해 주세요'); }
+  },
+  wait() {
+    clearInterval(this.poll);
+    this.poll = setInterval(async () => {
+      const l = this.link();
+      if (l.status !== 'wait') { clearInterval(this.poll); return; }
+      if (document.visibilityState !== 'visible') return;
+      const role = await this.rpc('gym_role').catch(() => null);
+      if (role === 'phone') {
+        clearInterval(this.poll); this.setLink({ status: 'ok' });
+        try { await this.pull(this.fresh()); } catch (e) { log.warn('pull', e); }
+        this.sync();
+      } else if (Date.now() - l.at > 10 * 60e3) this.setLink({});
+    }, 4000);
+  },
+  /**
+   * 백업을 가져옴. 기록은 폰에 없는 것만 더하고, 무게·메모·설정은 whole 일 때만 백업 값으로 바꿈(바꾸기 전 값은 gym.profile.prev).
+   * @param {boolean} whole
+   */
+  async pull(whole) {
+    const rows = await this.rpc('gym_get'), logs = lsGet('gym.logs', []), had = new Set(logs.map((l) => String(l.id)));
+    const add = rows.filter((r) => r.kind === 'log' && r.data && r.data.ts && !had.has(r.id)).map((r) => r.data);
+    localStorage.setItem('gym.logs', JSON.stringify(logs.concat(add).sort((a, b) => b.ts - a.ts)));
+    rows.filter((r) => r.kind === 'photo' && !localStorage.getItem('gym.photo.' + r.id)).forEach((r) => localStorage.setItem('gym.photo.' + r.id, r.data));
+    const p = rows.find((r) => r.kind === 'profile');
+    if (whole && p && p.data && p.data.machines) {
+      localStorage.setItem('gym.profile.prev', JSON.stringify(Store.profile));
+      Store.profile = Object.assign(structuredClone(DEFAULT_PROFILE), p.data);
+      Store.cacheLocal();
+    }
+    if (!S.active) renderHome();
+    return add.length;
+  },
+  line() {
+    const l = this.link(), d = l.at && new Date(l.at);
+    $('bkLine').textContent = l.status === 'ok' ? '기록 백업 켜짐' + (d ? ' · 마지막 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '')
+      : l.status === 'wait' ? '연결 번호 ' + l.code + ' · PC에서 폰연결.bat을 열고 이 번호를 넣어 주세요(10분 안)'
+        : l.status === 'cut' ? '기록 백업이 끊겼어요. 다시 켜 주세요' : '기록이 이 폰에만 있어요';
+    $('bkOn').hidden = l.status === 'ok'; $('bkOn').textContent = l.status === 'wait' ? '번호 다시 받기' : '기록 백업 켜기';
+    $('bkGet').hidden = l.status !== 'ok';
+  },
+  init() {
+    $('bkOn').addEventListener('click', () => this.ask());
+    $('bkGet').addEventListener('click', async () => {
+      if (!confirm('무게·메모를 마지막 백업 값으로 바꿀까요? 폰에 있는 기록은 지워지지 않아요.')) return;
+      try { const n = await this.pull(true); toast('불러옴 · 없던 기록 ' + n + '개 추가'); } catch (e) { log.warn('pull', e); toast('불러오기 실패: 인터넷 연결을 확인해 주세요'); }
+    });
+    this.line();
+    if (this.link().status === 'wait') this.wait();
+    this.soon();
+    window.addEventListener('online', () => this.soon());
+  },
+};
+
+/** 그림·음성 전부를 폰에 받아 둠. 앱이 업데이트돼도 안 지우고, 내용이 바뀐 파일만 다시 받음(목록은 build.py 가 만드는 media.json) */
+const Media = {
+  have: { files: {}, total: 0 }, busy: false,
+  line() {
+    const n = Object.keys(this.have.files).length, t = this.have.total;
+    $('mdLine').textContent = !window.caches ? '' : t && n >= t ? '그림·음성 폰에 저장됨 · 인터넷 없이도 나옴' : '그림·음성 폰에 저장 중 ' + (t ? Math.floor((n / t) * 100) : 0) + '% · 와이파이에서 앱을 켜 두세요';
+  },
+  async sync() {
+    if (!window.caches || this.busy) return;
+    this.busy = true;
+    try {
+      const c = await caches.open('gym-media'), old = await c.match('have.json');
+      if (old) this.have = await old.json();
+      this.line();
+      const res = await fetch('media.json?dl=' + Date.now());
+      if (!res.ok) throw new Error('media.json ' + res.status);
+      const want = await res.json(), files = this.have.files;
+      const keep = () => c.put('have.json', new Response(JSON.stringify(this.have)));
+      for (const p of Object.keys(files)) if (!(p in want)) { await c.delete(p); delete files[p]; }
+      // 바뀐 파일은 저장된 수에서 빼고 다시 셈(옛 그림은 새 것을 받을 때까지 그대로 보임)
+      const todo = Object.keys(want).filter((p) => files[p] !== want[p]);
+      todo.forEach((p) => { delete files[p]; });
+      this.have.total = Object.keys(want).length;
+      // 새 버전이 깔리는 중이면 멈춤: 계속 받고 있으면 옛 버전이 안 물러나 새 버전 적용이 밀림
+      const reg = await navigator.serviceWorker?.getRegistration(), hold = () => !!(reg && (reg.installing || reg.waiting));
+      let n = 0, bad = 0;
+      const one = async () => {
+        while (todo.length && bad < 20 && !hold()) {
+          const p = todo.shift();
+          try {
+            const r = await fetch(p + '?dl=' + want[p]), b = await r.arrayBuffer();
+            if (!r.ok || (await sha256(b)).slice(0, 8) !== want[p]) { bad++; continue; }
+            await c.put(p, new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } }));
+            files[p] = want[p];
+            if (++n % 25 === 0) { await keep(); this.line(); }
+          } catch (e) { bad++; log.warn('media', p, e); }
+        }
+      };
+      await Promise.all([one(), one(), one(), one()]);
+      await keep();
+      if (hold()) setTimeout(() => this.sync(), 2000);
+    } catch (e) { log.warn('media', e); }
+    this.busy = false; this.line();
+  },
+  init() {
+    navigator.storage?.persist?.().catch(() => {});  // 폰 공간이 모자랄 때 브라우저가 마음대로 지우지 않게
+    this.line(); this.sync();
+    const again = () => { if (Object.keys(this.have.files).length < (this.have.total || 1)) this.sync(); };
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') again(); });
+  },
+};

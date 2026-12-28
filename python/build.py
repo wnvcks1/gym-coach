@@ -5,6 +5,7 @@ claude.ai 전용 기능(db·assets)이 없어도 돌도록 사진 저장을 폰 
 
 사용: python build.py <artifact.html>
 """
+import hashlib
 import json
 import re
 import sys
@@ -91,8 +92,6 @@ PATCHES = [
   load() {
     fetch('voice/map.json').then((r) => r.json()).then((m) => {
       this.map = m;
-      // 오프라인용 캐시 채우기: 하나씩 차례로 받아 첫 화면을 느리게 하지 않음
-      Object.values(m).reduce((p, f) => p.then(() => fetch('voice/' + f).catch(() => {})), Promise.resolve());
     }).catch(() => {});
   },
   /** @param {string} text */
@@ -266,14 +265,11 @@ PATCHES2 = [
   skip.textContent = S.mode === 'rest' ? '휴식 끝' : S.set < st.sets ? (S.mode === 'work' ? '세트 끝' : '다음 세트') : '운동 끝';"""),
     ("$('doneSum').textContent = dayLabel(S.day) + ' · ' + Math.round((e.secs || 0) / 60) + '분 · 다음은 ' + dayLabel(curDayKey());",
      "$('doneSum').textContent = '총 ' + Math.round((e.secs || 0) / 60) + '분 운동 · ' + dayLabel(S.day) + ' · 다음은 ' + dayLabel(curDayKey());"),
-    # 12/9 무게·메모 한 번 반영 (db 경로 포함)
-    ("if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }",
-     "if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; this.cacheLocal(); }\n    if (!this.profile.n1209) { notes1209(this.profile); this.cacheLocal(); }\n    if (!this.profile.n1211) { notes1211(this.profile); this.cacheLocal(); }\n    if (!this.profile.n1216) { notes1216p(this.profile); this.cacheLocal(); }"),
-    ("      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n",
-     "      if (!this.profile.r12) { this.profile.rate = 1.2; this.profile.r12 = 1; }\n      if (!this.profile.n1209) notes1209(this.profile);\n      if (!this.profile.n1211) notes1211(this.profile);\n      if (!this.profile.n1216) notes1216p(this.profile);\n"),
     ("  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n}", "  clearInterval(S.timer); S.timer = setInterval(tick, 100);\n  Bg.ask();\n}"),
     ("/* ---------- 부팅 ---------- */", "@@EXTRA@@/* ---------- 부팅 ---------- */"),
-    ("Store.init().then(() => { if (!S.active) renderHome(); });", "Bg.restore();\nStore.init().then(() => { if (!S.active) renderHome(); });"),
+    # 저장값부터 읽고 화면을 그림: 이어하기 화면이 기본값(옛 무게)으로 먼저 그려지던 것
+    ("renderHome(); renderGuide();\nStore.init().then(() => { if (!S.active) renderHome(); });",
+     "const booted = Store.init();\nrenderHome(); renderGuide();\nBg.restore();\nbooted.then(() => { if (!S.active) renderHome(); });\nBackup.init(); Media.init();"),
 ]
 
 
@@ -519,6 +515,20 @@ def apply_notes(lib: dict) -> None:
                 m["reps"] = 15
 
 
+def write_media() -> int:
+    """폰에 미리 받아 둘 그림·음성 목록(media.json)을 씀. 값은 내용 해시라 바뀐 파일만 다시 받음.
+
+    Returns:
+        파일 수
+    """
+    files = sorted(p for p in (ROOT / "img").rglob("*") if p.suffix in (".webp", ".jpg"))
+    voice = json.loads((ROOT / "voice" / "map.json").read_text(encoding="utf-8"))
+    files += [ROOT / "voice" / f for f in sorted(set(voice.values()))] + [ROOT / "voice" / "map.json"]
+    out = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:8] for p in files}
+    (ROOT / "media.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8", newline="\n")
+    return len(out)
+
+
 def notes1216(lib: dict) -> None:
     """2026-12-16 헬스장 메모: 어시스트 풀업은 있음, 페이스풀 도르래 15칸, 우드찹 30% 느리게, 레터럴 레이즈 머신 없음 → 덤벨.
 
@@ -572,4 +582,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("사용: python build.py <artifact.html>")
     (ROOT / "index.html").write_text(build(Path(sys.argv[1])), encoding="utf-8")
-    print("index.html 생성")
+    print("index.html 생성, 폰에 저장할 그림·음성", write_media(), "개")

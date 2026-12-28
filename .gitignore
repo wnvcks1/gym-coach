@@ -4,3 +4,6 @@ result/
 charts/
 python/airy_key.txt
 python/anim_review_*.json
+python/backup/
+python/backup_key.txt
+python/improve.md
